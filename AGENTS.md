@@ -14,6 +14,8 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 - `examples/samples/`: three short invented samples in one voice, and `examples/off-voice-draft.md`, a generic draft that must drift. The CLI test depends on both; keep them in sync.
 - `.claude-plugin/plugin.json`: Claude Code plugin manifest. Its `version` must match the `SKILL.md` frontmatter `version`.
 
+- `scripts/voice_benchmark.py` and `scripts/ballot.html` implement the offline reader study. Keep answer keys and measurements out of reader packets. Run `tests/test_benchmark.py` via discovery.
+
 ## Rules
 
 - Every profile rule needs evidence: a measurement, a quote, `writer edited`, or `writer said`. Do not add template sections that invite unbacked adjectives ("warm," "authoritative").

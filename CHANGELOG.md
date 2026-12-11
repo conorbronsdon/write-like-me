@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a blind voice benchmark with offline ballots, per-model scoring and separate uncertainty counts. An unsure vote is now inconclusive.
+
 - `learn` proposes preferences from repeated edits and supports opt-in local history by register. Profile changes require writer approval.
 
 - `compare --before original.md` tracks voice changes across an edit and reports regressions in text or JSON. The pairing instructions now pass the Markdown profile to avoid-ai-writing.

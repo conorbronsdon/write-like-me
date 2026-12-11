@@ -80,6 +80,14 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
 
+## Can readers hear the difference?
+
+The [blind benchmark](BENCHMARK.md) creates offline reader ballots, keeps the answer key separate and reports recognition and voice preference by model. Try the fictional example with Python 3.9+.
+
+```bash
+python3 scripts/voice_benchmark.py build examples/benchmark/study.json voice-study
+```
+
 ## Learn from edits you actually made
 
 Ask “What do I keep changing in my newsletter drafts?” Give the skill the AI drafts and the corresponding versions you personally edited. Keep each register separate. The first file in each pair is the draft.

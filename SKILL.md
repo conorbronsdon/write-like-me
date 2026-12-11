@@ -99,7 +99,7 @@ A profile can pass every measurement and still produce text the writer's readers
 1. Before step 2, set aside one sample of 300+ words that is not the reference sample. Calibrate from the rest.
 2. Write a passage of about the same length on the held-out sample's topic, from the profile alone. Give yourself its subject and main points, never its sentences.
 3. Give a judge with fresh context (a subagent, or a person who knows the writer) two other real samples as reference, then the held-out sample and your passage in random order. Ask which one the writer wrote and why.
-4. Record the result and the judge's reason in the profile's header. A judge who picks your passage, or can't tell, is a pass. One trial is weak evidence; say so, or run three on different held-out samples.
+4. Record the result and the judge's reason in the profile's header. Record correct, incorrect and uncertain decisions separately. An uncertain response is inconclusive. One trial is weak evidence. For comparison across models, use the [blind benchmark](BENCHMARK.md) when installed. Give each reader one randomized packet and report recognition separately from direct voice preference. Never count synthetic responses as reader feedback.
 5. Add the held-out sample back and recalibrate.
 
 The judge's reason is the useful part. "The second one hedges, and the reference samples never do" is a rule you missed. Two lessons from running it:

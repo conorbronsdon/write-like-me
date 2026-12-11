@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice study · Reader ballot</title>
+<style>
+*{box-sizing:border-box}body{max-width:1120px;margin:auto;padding:4vw;background:#f7f5ee;color:#1d302d;font:16px/1.5 system-ui}
+header{border-top:4px solid #166453;padding-top:16px}small,legend,b{color:#12604f;font-weight:bold;letter-spacing:.1em;text-transform:uppercase}
+h1{font:clamp(36px,5vw,58px)/1.1 Georgia;margin:16px 0}h2{font-size:1.2rem}
+details{border-bottom:1px solid #bdc8bf;padding:14px 0}summary{cursor:pointer;font-weight:600}
+p{font:18px/1.58 Georgia,serif;white-space:pre-wrap;max-width:70ch;overflow-wrap:anywhere}
+fieldset{margin:36px 0 24px;border:1px solid #bdc8bf;padding:20px;min-width:0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+article{padding:22px;background:white;min-width:0}label{display:inline-block;border:1px solid #97aca5;border-radius:6px;padding:10px;margin:0 6px 6px 0;cursor:pointer}
+label:has(:checked){background:#d5eee4}input{accent-color:#166453}textarea{font:inherit;width:100%;margin-top:14px;padding:12px;border:1px solid #bdc8bf}
+button{font:inherit;background:#145d50;color:white;padding:14px 24px;border:0;border-radius:6px;cursor:pointer}output{display:block;margin-top:12px}
+</style>
+<header><small>Voice study &nbsp; / &nbsp; Reader ballot</small><h1>Read for the writer’s voice</h1>
+Read the references first. Choose independently for each pair. If you’re unsure, select “Can’t tell”. Please avoid searching for a passage online.</header>
+<form>CONTENT
+<button>Download answers</button>
+<output aria-live="polite">This page works offline. Return the downloaded JSON file to the organizer.</output></form>
+<script>
+const form = document.querySelector('form');
+form.onsubmit = event => {
+  event.preventDefault();
+  const answers = Array.from(form.querySelectorAll('fieldset'), section => ({
+    choice: section.querySelector('input:checked').value,
+    reason: section.querySelector('textarea').value.trim()
+  }));
+  const packet = "TOKEN";
+  const blob = new Blob([JSON.stringify({packet,answers})], {type:'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = packet + '.answers.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  document.querySelector('output').textContent = 'Return the downloaded answers file to the organizer. No answers were sent online.';
+};
+</script></html>

@@ -7,3 +7,9 @@ __pycache__/
 /voice*.json
 /samples/
 *.voice.sqlite3*
+
+# Local reader studies
+/voice-study/
+/responses/
+*.answers.json
+private-key.json
