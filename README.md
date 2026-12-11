@@ -80,6 +80,30 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
 
+## Learn from edits you actually made
+
+Ask “What do I keep changing in my newsletter drafts?” Give the skill the AI drafts and the corresponding versions you personally edited. Keep each register separate. The first file in each pair is the draft.
+
+```bash
+python3 scripts/voice_stats.py learn --register newsletter \
+  draft1.md sent1.md draft2.md sent2.md draft3.md sent3.md
+```
+
+For example, if you split long sentences in all three pieces, the skill can show a paragraph with one such edit and ask whether to make that a preference. You can approve it, narrow it to a particular situation, or decline. Only the agent's `refine` step changes the Markdown profile after approval. The command leaves your profile alone.
+
+### Accumulate evidence over time
+
+To remember a pair for the next session, choose a private local file. Repeat the first command with each new pair. The second command reviews the same history.
+
+```bash
+python3 scripts/voice_stats.py learn --register newsletter --history edits.voice.sqlite3 draft.md sent.md
+python3 scripts/voice_stats.py learn --register newsletter --history edits.voice.sqlite3 --json
+```
+
+Without `--history`, the evidence lasts for one invocation. The optional SQLite file stores register labels, hashes of normalized prose and numeric changes. Keep it private. Someone with a copy of a draft could check its hash. Deleting the file discards all registers in that history. A repeated draft or final counts once per register, with the first pair retained. To correct a pair, rebuild a fresh history from the desired pairs.
+
+A feature must move in the same direction in every pair, with at least three pairs. Length changes must exceed 10% of the larger value. Rate changes must exceed both 1.5 per thousand and the rate of one use in the shorter piece. One contrary or unchanged pair can therefore suppress a suggestion. Use `diff` to examine exceptions. The totals and median change describe your edits. They don't set writing quotas.
+
 ## Did cleanup change my voice?
 
 Save the original and the edited draft. Use the same register you calibrated for the piece.

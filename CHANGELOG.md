@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `learn` proposes preferences from repeated edits and supports opt-in local history by register. Profile changes require writer approval.
+
 - `compare --before original.md` tracks voice changes across an edit and reports regressions in text or JSON. The pairing instructions now pass the Markdown profile to avoid-ai-writing.
 
 ## 0.1.0 (2026-11-06)

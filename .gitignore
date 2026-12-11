@@ -6,3 +6,4 @@ __pycache__/
 /voice*.md
 /voice*.json
 /samples/
+*.voice.sqlite3*

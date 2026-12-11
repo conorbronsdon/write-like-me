@@ -1,6 +1,6 @@
 ---
 name: write-like-me
-description: Build a voice profile from someone's own writing samples, then draft, edit, or check text against it so the agent writes like that person instead of like a model. Use when asked to "write like me," "match my voice," "learn my writing style," "make this sound like me," "build a voice profile," or "does this sound like me." Measures the samples (sentence rhythm, punctuation, openers) and backs every rule with a quoted excerpt. Pairs with avoid-ai-writing, which removes AI patterns; this skill adds the writer's own.
+description: Build a voice profile from someone's own writing samples, then draft, edit, or check text against it so the agent writes like that person instead of like a model. Use when asked to "write like me," "match my voice," "learn my writing style," "make this sound like me," "build a voice profile," "learn from my edits," or "does this sound like me." Measures the samples (sentence rhythm, punctuation, openers) and backs every rule with a quoted excerpt. Pairs with avoid-ai-writing, which removes AI patterns; this skill adds the writer's own.
 version: 0.1.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, Codex, OpenClaw, Hermes Agent, etc.). The optional measurement script needs Python 3.9+ and no packages; without it the skill estimates the same features by reading.
@@ -25,6 +25,7 @@ Installing this skill does nothing on its own. It reads samples, and writes a pr
 - `write` (default once a profile exists): draft new text in the profile's voice.
 - `edit`: rewrite existing text into the voice. Keep every fact, claim, and caveat.
 - `check`: compare a draft to the profile and report where it drifts. Do not rewrite unless asked.
+- `learn`: look for repeat edits in pairs of drafts and the writer’s own final versions. Propose a preference for review.
 - `refine`: fix one thing the profile gets wrong, test the fix on one paragraph, and log it. Use it after a draft misses, instead of recalibrating.
 
 Look for an existing profile first: `voice.md` or `voice.<register>.md` in the current project, then the same names in `~/.config/write-like-me/`. If there are several, pick the one whose register matches the task (a LinkedIn post uses `voice.linkedin.md`), or ask. If none exists and the user asks to write or edit, offer to calibrate first. Without a profile, say that the output is a generic edit, not their voice.
@@ -143,6 +144,21 @@ This comparison exits 1 only for introduced or worsened drift. It uses the short
 Short drafts (under about 150 words) give noisy measurements. Say so and weight the read over the numbers.
 
 A broken hard rule (a confirmed absence) is a drift. A broken provisional absence is a note: mention it, and offer to ask the writer whether it is a rule.
+
+## Learn from my edits
+
+Only use pairs the writer explicitly identifies. Confirm which side they edited if unclear. Exclude automatic rewrites, other editors' changes and pieces from a different register. Never monitor folders, fetch sent mail, or collect drafts in the background.
+
+```bash
+python3 scripts/voice_stats.py learn --register newsletter draft1.md sent1.md draft2.md sent2.md draft3.md sent3.md
+```
+
+Use `--history PATH.voice.sqlite3` only when the writer requests persistence. Explain that it retains register labels, prose hashes and numeric changes. Use the same path and register without pairs to review stored evidence. Without the script, review supplied pairs qualitatively and label the result model-only.
+
+1. Require a consistent direction across every eligible pair and at least three distinct pairs. With less evidence, describe uncertainty and leave the profile unchanged. Without passages to inspect, report the measurements and request an example before refining.
+2. Check the strongest suggestion against actual edits, the matching profile and the task. Discard effects of factual corrections, length limits, formatting or a change of audience. Skip preferences already covered. A lower rate never establishes a ban.
+3. Show one suggested preference with its `writer edited` count, median change if measured, and a short example. Explain when the preference should apply. For example, “Split a sentence when the second clause is the punchline.” Avoid numeric targets or adding claims to match a rate.
+4. Use Refine below for approval. Only after explicit approval, record the agreed wording and evidence under Learned preferences in the matching Markdown profile and date the change log. Leave measurements and confirmed absences unchanged. A rejection ends the proposal without writing a rule.
 
 ## Refine
 
