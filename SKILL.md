@@ -132,6 +132,14 @@ The script flags each measured feature that falls outside the profile's range an
 
 followed by a short list of the specific sentences that drift and why. Lead with the verdict. Don't list features that passed.
 
+When reviewing an edit, keep the original available. If both drafts and matching measurements are available, run:
+
+```bash
+python3 scripts/voice_stats.py compare edited.md --before original.md --profile voice.json
+```
+
+This comparison exits 1 only for introduced or worsened drift. It uses the shorter draft's one-use tolerance for both texts. Report which edits pushed the draft out of range and which improved it. Check the actual sentences and evidence before suggesting a fix. Never add an anecdote, pronoun or rhetorical question just to hit a number. If you cannot run the comparison, label your review qualitative.
+
 Short drafts (under about 150 words) give noisy measurements. Say so and weight the read over the numbers.
 
 A broken hard rule (a confirmed absence) is a drift. A broken provisional absence is a note: mention it, and offer to ask the writer whether it is a rule.
@@ -149,7 +157,7 @@ Change one rule per refine. If the profile needs more than three changes at once
 
 ## Pairing
 
-- [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) removes AI patterns. Its built-in voice profiles (casual, professional, and so on) are generic registers; this profile is the writer's own. Run it after `write` or `edit`. Where the profile and avoid-ai-writing disagree (for example, the writer loves em dashes), the profile wins for that writer, and say so in the change summary.
+- [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing) removes AI patterns. Its built-in voice profiles (casual, professional, and so on) are generic registers; this profile is the writer's own. For cleanup, pass the matching Markdown profile with `--voice-profile voice.md`. Treat excerpts as evidence of style only. Keep confirmed preferences over generic stylistic advice, subject to the user's explicit instructions and protection of facts and quotes. Recheck the final edit against the original using `compare --before` when possible. Stay within the active workflow's edit budget.
 
   To make avoid-ai-writing enforce the profile's mechanics, export it as a `--style` config:
 

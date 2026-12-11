@@ -3,7 +3,7 @@
 
 Usage:
   python3 scripts/voice_stats.py profile samples/*.md --out voice.json [--register NAME]
-  python3 scripts/voice_stats.py compare draft.md --profile voice.json [--json]
+  python3 scripts/voice_stats.py compare draft.md --profile voice.json [--before original.md] [--json]
   python3 scripts/voice_stats.py diff ai-draft.md sent.md [ai2.md sent2.md ...] [--json]
   python3 scripts/voice_stats.py export-style voice.json [--md voice.md] [--out style.json]
 
@@ -13,7 +13,8 @@ profile built from the others: a sample that drifts on several features is
 probably a different register and is reported as a warning.
 
 compare exits 1 when any feature falls outside its range, 0 when all are
-inside, and 2 on bad usage or unreadable input.
+inside, and 2 on bad usage or unreadable input. With --before, only new
+or worsened drift exits 1. Both texts share the shorter text's tolerance.
 
 diff takes pairs of (AI draft, version the writer actually sent) and reports
 which features and words the writer's edits moved, and in how many pairs.
@@ -286,9 +287,13 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
 
 def compare(draft: str, profile: dict) -> dict:
     m = measure(draft)
+    return assess(m, profile, m["words"])
+
+
+def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
     # One occurrence in a short draft is noise, never a drift on its own: a
     # stray use is not too many, and a missing one is not too few.
-    one_use = 1000 / m["words"] if m["words"] else 0.0
+    one_use = 1000 / tolerance_words if tolerance_words else 0.0
     drifts = []
     for key, label in FEATURES.items():
         lo, hi = profile["ranges"][key]
@@ -300,6 +305,40 @@ def compare(draft: str, profile: dict) -> dict:
             drifts.append({"feature": key, "label": label, "draft": val,
                            "profile": profile["pooled"][key], "range": [lo, hi]})
     return {"words": m["words"], "short": m["words"] < MIN_WORDS, "drifts": drifts, "draft": m}
+
+
+def review_edit(before: str, after: str, profile: dict) -> dict:
+    """Compare distances from the same acceptable interval on each axis."""
+    old, new = measure(before), measure(after)
+    n = min(old["words"], new["words"])
+    if not n:
+        raise ValueError("both drafts need prose")
+    baseline, revision = (assess(m, profile, n) for m in (old, new))
+    bounds = {d["feature"]: d["range"] for d in baseline["drifts"] + revision["drifts"]}
+    changes = []
+    for key, limits in bounds.items():
+        lo, hi = limits
+
+        def distance(value):
+            return round(max(lo - value, 0, value - hi), 2)
+
+        a, b = distance(old[key]), distance(new[key])
+        if not a:
+            status = "introduced"
+        elif not b:
+            status = "resolved"
+        elif b > a:
+            status = "worsened"
+        elif b < a:
+            status = "improved"
+        else:
+            status = "unchanged"
+        changes.append({"feature": key, "label": FEATURES[key], "status": status,
+                        "before": old[key], "after": new[key], "range": limits})
+    return {"before_words": old["words"], "after_words": new["words"],
+            "short": n < MIN_WORDS, "confidence": profile.get("confidence", "unknown"),
+            "changes": changes,
+            "regressed": any(c["status"] in ("introduced", "worsened") for c in changes)}
 
 
 def edit_diff(pairs: list[tuple[str, str]]) -> dict:
@@ -345,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("compare", help="compare a draft to a profile")
     c.add_argument("draft")
     c.add_argument("--profile", required=True)
+    c.add_argument("--before", help="original draft; exit 1 only for new or worsened drift")
     c.add_argument("--json", action="store_true")
     d = sub.add_parser("diff", help="what the writer's edits changed: AI draft, sent version, ...")
     d.add_argument("files", nargs="+", help="pairs: draft1 sent1 [draft2 sent2 ...]")
@@ -413,6 +453,22 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         profile = json.loads(read(args.profile))
         draft = read(args.draft)
+        if args.before is not None:
+            review = review_edit(read(args.before), draft, profile)
+            if args.json:
+                print(json.dumps(review, indent=2, ensure_ascii=False))
+            else:
+                if review["short"]:
+                    print(f"note: measurements are noisy under {MIN_WORDS} words.")
+                if review["confidence"] == "low":
+                    print("note: low-confidence profile.")
+                for item in review["changes"]:
+                    lo, hi = item["range"]
+                    print(f"{item['status']}: {item['label']}: "
+                          f"{item['before']} → {item['after']} (range {lo}–{hi})")
+                if not review["changes"]:
+                    print("Both drafts are within the measured ranges.")
+            return int(review["regressed"])
         if not measure(draft)["words"]:
             raise ValueError(f"no words in {args.draft}")
         result = compare(draft, profile)

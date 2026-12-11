@@ -80,6 +80,35 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
 
+## Did cleanup change my voice?
+
+Save the original and the edited draft. Use the same register you calibrated for the piece.
+
+```bash
+python3 scripts/voice_stats.py compare edited.md --before original.md --profile voice.json
+```
+
+Try it with the [fictional profile](examples/voice.md) and an intentionally overedited version of one sample.
+
+```bash
+python3 scripts/voice_stats.py profile examples/samples/*.md --out voice-demo.json
+python3 scripts/voice_stats.py compare examples/tools-edited.md --before examples/samples/03-tools.md --profile voice-demo.json
+```
+
+Expect exit 1. Average sentence length rises from 7.95 to 16.27 words. Paragraphs contain fewer sentences and contractions nearly disappear. This illustrates the report using a calibration sample. It does not test performance on unseen writing.
+
+The report shows which features moved outside your range, which came back, and which stayed outside. A change from 14 to 12 words per sentence improves a draft with an upper bound of 11. A change from 10 to 12 introduces drift. Both end at 12, but only the second makes this feature worse.
+
+Add `--json` for a per-feature report without excerpts or sample paths. Exit 1 means the edit introduced or worsened at least one drift. Exit 0 includes unchanged drift. Exit 2 means bad input. Both drafts use the shorter draft's one-use tolerance for rates. Treat short drafts and low-confidence profiles as prompts for review.
+
+With [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing), pass the Markdown profile to the agent for a cleanup, then run the comparison above on the result.
+
+```text
+/avoid-ai-writing --mode rewrite --file original.md --voice-profile voice.md
+```
+
+The Markdown file carries evidence and preferences. The JSON file holds measurements for the local script. A comparison can't tell whether a claim is true or whether a joke landed.
+
 ## Modes
 
 - `calibrate`: samples in, `voice.md` (plus `voice.json`) out. Shows you the profile and asks what's wrong with it.
