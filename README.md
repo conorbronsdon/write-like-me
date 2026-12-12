@@ -122,7 +122,8 @@ profile, including reference excerpts, to the client and potentially its
 model provider. Only configure files you intend to share there.
 
 Try “Check draft 42 against my newsletter profile and suggest three edits.”
-The optional managing-editor skill can also use a selected profile when
+The optional [managing-editor](https://github.com/conorbronsdon/managing-editor) skill
+can also use a selected profile when
 you request voice matching. For a measured drift check, keep using
 `voice_stats.py compare` locally with the corresponding `voice.json`.
 
