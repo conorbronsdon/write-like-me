@@ -70,6 +70,29 @@ drift: Second person (you/your) per 1,000 words: draft 0.0, profile 24.81 (range
 
 When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features gets a warning, because it's probably a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
 
+### Check a Substack draft locally
+
+With [substack-mcp](https://github.com/conorbronsdon/substack-mcp) configured
+and a measured newsletter profile, pipe a draft directly into the checker.
+
+```sh
+substack-mcp export 42 | python3 scripts/check_substack.py - --profile voice.json --publication default
+```
+
+Replace 42 with your draft ID. For a named publication use the same key in
+both commands, for example `export 42 --publication weekly` and
+`--publication weekly`. To work from a saved export, replace `-` with its
+JSON path. The export reads Substack. The checker runs locally and never sends
+the draft to a model or saves a copy. Keep any saved export private.
+
+Only the converted body is measured. Metadata, the original editor JSON
+and paywall markers are excluded. A mismatched key, partial conversion or
+unavailable body stops the comparison. Review such drafts manually before
+comparing a cleaned Markdown file. The script prints JSON using the same measurements as `compare --json`.
+Exit codes are 0 for in range, 1 for measured drift and 2 for input errors.
+
+### Inspect your own edits
+
 ```bash
 python3 scripts/voice_stats.py diff ai-draft.md what-i-sent.md [more pairs ...]
 ```
@@ -79,27 +102,6 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 ```bash
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
-
-### Check a Substack draft locally
-
-With [substack-mcp](https://github.com/conorbronsdon/substack-mcp) configured
-and a measured newsletter profile, pipe a draft directly into the checker.
-
-```sh
-substack-mcp export 42 | python3 scripts/voice_stats.py compare - --profile voice.json --substack-export default
-```
-
-Replace 42 with your draft ID. For a named publication use the same key in
-both commands, for example `export 42 --publication weekly` and
-`--substack-export weekly`. To work from a saved export, replace `-` with its
-JSON path. The export reads Substack. The checker runs locally and never sends
-the draft to a model or saves a copy. Keep any saved export private.
-
-Only the converted body is measured. Metadata, the original editor JSON
-and paywall markers are excluded. A mismatched key, partial conversion or
-unavailable body stops the comparison. Review such drafts manually before
-comparing a cleaned Markdown file. Use `--json` for machine-readable results.
-Exit codes are 0 for in range, 1 for measured drift and 2 for input errors.
 
 ## Modes
 
