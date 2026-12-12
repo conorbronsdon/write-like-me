@@ -104,6 +104,28 @@ The profile format is in [templates/voice.md](templates/voice.md). Keep it in yo
 
 avoid-ai-writing's built-in voice profiles (casual, professional, technical, warm, blunt) are registers anyone can pick. This skill's profile is yours alone. Where they disagree (you love em dashes, avoid-ai-writing flags them), your profile wins, and the change summary says so.
 
+## Use your profile with Substack
+
+For a newsletter, choose the profile calibrated from your own newsletter
+samples. In builds of [substack-mcp](https://github.com/conorbronsdon/substack-mcp)
+that offer `write_in_my_voice`, set this variable in the local stdio server
+environment and restart it.
+
+```sh
+export SUBSTACK_VOICE_PROFILE=~/.config/write-like-me/voice.newsletter.md
+```
+
+Use `voice.md` instead if you keep one profile. With multiple publications,
+use `SUBSTACK_VOICE_PROFILES` instead, mapping each publication key to its
+own absolute Markdown path in a JSON object. The prompt sends the selected
+profile, including reference excerpts, to the client and potentially its
+model provider. Only configure files you intend to share there.
+
+Try “Check draft 42 against my newsletter profile and suggest three edits.”
+The optional managing-editor skill can also use a selected profile when
+you request voice matching. For a measured drift check, keep using
+`voice_stats.py compare` locally with the corresponding `voice.json`.
+
 ## Limits
 
 - It calibrates only from writing you did yourself. Imitating a named third party is out of scope.
