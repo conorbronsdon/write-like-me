@@ -4,6 +4,7 @@
 Usage:
   python3 scripts/voice_stats.py profile samples/*.md --out voice.json [--register NAME]
   python3 scripts/voice_stats.py compare draft.md --profile voice.json [--json]
+  substack-mcp export 42 | python3 scripts/voice_stats.py compare - --profile voice.json --substack-export default
   python3 scripts/voice_stats.py diff ai-draft.md sent.md [ai2.md sent2.md ...] [--json]
   python3 scripts/voice_stats.py export-style voice.json [--md voice.md] [--out style.json]
 
@@ -335,6 +336,34 @@ def read(path: str) -> str:
         return fh.read()
 
 
+def substack_body(path: str, publication: str) -> str:
+    """Read only the converted body from an explicitly selected v1 export."""
+    # substack-mcp caps compact exports at 4 MiB. Allow space for pretty printing.
+    limit = 5 * 1024 * 1024
+    try:
+        if path == "-":
+            raw = sys.stdin.buffer.read(limit + 1)
+        else:
+            with open(path, "rb") as stream:
+                raw = stream.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (OSError, ValueError, RecursionError):
+        raise ValueError("expected a UTF-8 Substack JSON export up to 5 MiB") from None
+    if (not isinstance(data, dict) or type(data.get("format_version")) is not int
+            or data["format_version"] != 1 or type(data.get("draft_id")) is not int or data["draft_id"] <= 0):
+        raise ValueError("expected a version 1 Substack draft export")
+    if not publication.strip() or data.get("publication") != publication:
+        raise ValueError("Substack publication key mismatch")
+    if data.get("status") != "converted" or data.get("unsupported_nodes") != []:
+        raise ValueError("incomplete draft conversion; review the export and compare a cleaned Markdown file")
+    body = data.get("markdown")
+    if not isinstance(body, str) or not body.strip():
+        raise ValueError("expected a nonempty Markdown body")
+    return "\n".join("" if line.strip() == "<!-- paywall -->" else line for line in body.splitlines())
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -343,7 +372,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="write JSON here instead of stdout")
     p.add_argument("--register", help="label for this profile, e.g. newsletter or linkedin")
     c = sub.add_parser("compare", help="compare a draft to a profile")
-    c.add_argument("draft")
+    c.add_argument("draft", help="draft file or - for stdin")
+    c.add_argument("--substack-export", metavar="PUBLICATION",
+                   help="measure only converted Markdown from a v1 substack-mcp export for this publication key")
     c.add_argument("--profile", required=True)
     c.add_argument("--json", action="store_true")
     d = sub.add_parser("diff", help="what the writer's edits changed: AI draft, sent version, ...")
@@ -412,7 +443,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("words added: " + ", ".join(f"{w} ({n})" for w, n in res["words_added"]))
             return 0
         profile = json.loads(read(args.profile))
-        draft = read(args.draft)
+        draft = (substack_body(args.draft, args.substack_export)
+                 if args.substack_export is not None else read(args.draft))
         if not measure(draft)["words"]:
             raise ValueError(f"no words in {args.draft}")
         result = compare(draft, profile)
