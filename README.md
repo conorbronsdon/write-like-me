@@ -106,20 +106,31 @@ avoid-ai-writing's built-in voice profiles (casual, professional, technical, war
 
 ## Use your profile with Substack
 
-For a newsletter, choose the profile calibrated from your own newsletter
-samples. In builds of [substack-mcp](https://github.com/conorbronsdon/substack-mcp)
-that offer `write_in_my_voice`, set this variable in the local stdio server
-environment and restart it.
+Choose the Markdown profile calibrated from your own newsletter samples.
+In [Substack MCP builds with voice support](https://github.com/conorbronsdon/substack-mcp/pull/226),
+run these commands from the directory containing your profile.
 
 ```sh
-export SUBSTACK_VOICE_PROFILE=~/.config/write-like-me/voice.newsletter.md
+substack-mcp voice list .
+substack-mcp voice config ./voice.newsletter.md
 ```
 
-Use `voice.md` instead if you keep one profile. With multiple publications,
-use `SUBSTACK_VOICE_PROFILES` instead, mapping each publication key to its
-own absolute Markdown path in a JSON object. The prompt sends the selected
-profile, including reference excerpts, to the client and potentially its
-model provider. Only configure files you intend to share there.
+Use `./voice.md` for a single profile. With no directory, `voice list`
+looks in `~/.config/write-like-me/`. The commands work offline. The second
+checks your chosen file and prints settings without the profile text.
+Merge the returned `env` entries into your local stdio server configuration
+and restart it. Keep existing settings and credentials private.
+
+For multiple publications, use your exact keys from `substack://publications`
+and generate one mapping instead of setting a default.
+
+```sh
+substack-mcp voice config --map weekly=./voice.newsletter.md --map studio=./voice.studio.md
+```
+
+Select the `write_in_my_voice` prompt and your publication. The client
+receives the selected profile, including reference excerpts, and can send
+it to its model provider. Only configure files you intend to share there.
 
 Try “Check draft 42 against my newsletter profile and suggest three edits.”
 The optional [managing-editor](https://github.com/conorbronsdon/managing-editor) skill
