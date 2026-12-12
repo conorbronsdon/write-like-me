@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an offline voice dashboard for single drafts or edits. A new advisory in `compare --before` flags edits that cross both ends of a measured range.
+
 - Added a blind voice benchmark with offline ballots, per-model scoring and separate uncertainty counts. An unsure vote is now inconclusive.
 
 - `learn` proposes preferences from repeated edits and supports opt-in local history by register. Profile changes require writer approval.

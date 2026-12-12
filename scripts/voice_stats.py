@@ -16,6 +16,8 @@ probably a different register and is reported as a warning.
 compare exits 1 when any feature falls outside its range, 0 when all are
 inside, and 2 on bad usage or unreadable input. With --before, only new
 or worsened drift exits 1. Both texts share the shorter text's tolerance.
+Crossing the whole range in either direction adds an overcorrection warning,
+even when the final value is closer to the range.
 
 diff takes pairs of (AI draft, version the writer actually sent) and reports
 which features and words the writer's edits moved, and in how many pairs.
@@ -293,16 +295,25 @@ def compare(draft: str, profile: dict) -> dict:
     return assess(m, profile, m["words"])
 
 
-def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
+def comparison_ranges(profile: dict, tolerance_words: int) -> dict:
     # One occurrence in a short draft is noise, never a drift on its own: a
     # stray use is not too many, and a missing one is not too few.
     one_use = 1000 / tolerance_words if tolerance_words else 0.0
-    drifts = []
-    for key, label in FEATURES.items():
+    ranges = {}
+    for key in FEATURES:
         lo, hi = profile["ranges"][key]
         if key.endswith("_per_1k"):
             hi = round(max(hi, profile["pooled"][key] + one_use), 2)
             lo = round(max(0.0, min(lo, profile["pooled"][key] - one_use)), 2)
+        ranges[key] = [lo, hi]
+    return ranges
+
+
+def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
+    ranges = comparison_ranges(profile, tolerance_words)
+    drifts = []
+    for key, label in FEATURES.items():
+        lo, hi = ranges[key]
         val = m[key]
         if val < lo or val > hi:
             drifts.append({"feature": key, "label": label, "draft": val,
@@ -312,7 +323,10 @@ def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
 
 def review_edit(before: str, after: str, profile: dict) -> dict:
     """Compare distances from the same acceptable interval on each axis."""
-    old, new = measure(before), measure(after)
+    return review_measurements(measure(before), measure(after), profile)
+
+
+def review_measurements(old: dict, new: dict, profile: dict) -> dict:
     n = min(old["words"], new["words"])
     if not n:
         raise ValueError("both drafts need prose")
@@ -336,7 +350,9 @@ def review_edit(before: str, after: str, profile: dict) -> dict:
             status = "improved"
         else:
             status = "unchanged"
+        crossed = (old[key] < lo and new[key] > hi) or (old[key] > hi and new[key] < lo)
         changes.append({"feature": key, "label": FEATURES[key], "status": status,
+                        "overcorrection": crossed,
                         "before": old[key], "after": new[key], "range": limits})
     return {"before_words": old["words"], "after_words": new["words"],
             "short": n < MIN_WORDS, "confidence": profile.get("confidence", "unknown"),
@@ -550,6 +566,8 @@ def main(argv: list[str] | None = None) -> int:
                     lo, hi = item["range"]
                     print(f"{item['status']}: {item['label']}: "
                           f"{item['before']} → {item['after']} (range {lo}–{hi})")
+                    if item["overcorrection"]:
+                        print("  possible overcorrection: crossed the entire profile range.")
                 if not review["changes"]:
                     print("Both drafts are within the measured ranges.")
             return int(review["regressed"])

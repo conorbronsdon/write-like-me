@@ -16,6 +16,8 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 
 - `scripts/voice_benchmark.py` and `scripts/ballot.html` implement the offline reader study. Keep answer keys and measurements out of reader packets. Run `tests/test_benchmark.py` via discovery.
 
+- `scripts/voice_dashboard.py` renders `scripts/dashboard.html` from shared measurement ranges. Keep draft text and source paths out of reports. See `tests/test_voice_dashboard.py`.
+
 ## Rules
 
 - Every profile rule needs evidence: a measurement, a quote, `writer edited`, or `writer said`. Do not add template sections that invite unbacked adjectives ("warm," "authoritative").

@@ -141,6 +141,8 @@ python3 scripts/voice_stats.py compare edited.md --before original.md --profile 
 
 This comparison exits 1 only for introduced or worsened drift. It uses the shorter draft's one-use tolerance for both texts. Report which edits pushed the draft out of range and which improved it. Check the actual sentences and evidence before suggesting a fix. Never add an anecdote, pronoun or rhetorical question just to hit a number. If you cannot run the comparison, label your review qualitative.
 
+When an edit crosses the entire acceptable interval, `compare --before` warns of possible overcorrection. Mention which measure crossed and read the sentences before suggesting a repair. For an explicitly requested visual report, when installed, run `python3 scripts/voice_dashboard.py edited.md --before original.md --profile voice.json --out voice-dashboard.html` with a new output path. Match the register to the draft. Omit `--before original.md` for one draft. The offline report includes the register name and numerical evidence. Do not send it to others without permission.
+
 Short drafts (under about 150 words) give noisy measurements. Say so and weight the read over the numbers.
 
 A broken hard rule (a confirmed absence) is a drift. A broken provisional absence is a note: mention it, and offer to ask the writer whether it is a rule.

@@ -80,6 +80,21 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
 
+## See your voice fingerprint
+
+Generate a private, offline dashboard for a draft and its revision. This example uses two fictional reference essays, so the report warns about limited evidence.
+
+```bash
+python3 scripts/voice_stats.py profile examples/samples/01-the-migration.md examples/samples/02-on-hiring.md --register "Engineering essays" --out voice-essays.json
+python3 scripts/voice_dashboard.py examples/benchmark/personalized.md --before examples/tools-edited.md --profile voice-essays.json --out voice-dashboard.html
+```
+
+Open `voice-dashboard.html` in your browser. Filter to **Outside range** to see where the edit deserves a second look. Here contractions go from 5.59 to 78.43 per 1,000 words, crossing the full 23.75–49.4 range. Read the sentences before deciding to change them.
+
+Use your own profile for the same audience and omit `--before` for a single draft. Reports include the register name, counts and measurements. They omit draft text, common opening words and file paths. Keep the report private if your register label or measurements are sensitive. Choose a fresh HTML filename each time. The dashboard command exits 0 on successful generation even if a measure drifts.
+
+The same possible overcorrection appears in `compare --before` and as `overcorrection` on each changed feature in JSON. This warning is independent of distance. A feature can cross the whole range yet end closer to it. Only new or worsened drift affects the comparison exit code.
+
 ## Can readers hear the difference?
 
 The [blind benchmark](BENCHMARK.md) creates offline reader ballots, keeps the answer key separate and reports recognition and voice preference by model. Try the fictional example with Python 3.9+.

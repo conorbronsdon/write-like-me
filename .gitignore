@@ -13,3 +13,6 @@ __pycache__/
 /responses/
 *.answers.json
 private-key.json
+
+# Personal voice reports
+/voice-dashboard*.html
