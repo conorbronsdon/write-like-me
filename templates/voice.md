@@ -54,6 +54,10 @@
 ## Probably never (provisional: absent from the samples, not yet confirmed)
 - <absence>. Evidence: <"0 of N samples">. <!-- check reports a break as a note, not a drift -->
 
+## Learned preferences
+<!-- Only after approval. Cite the edit count, register, and writer confirmation. -->
+- <preference and where it applies>. Evidence: writer edited <N of N pairs, measurement>, writer said <approved wording>.
+
 ## Reference excerpts
 ### <sample title>
 > <50-150 words, verbatim>

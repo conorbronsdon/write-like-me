@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Voice fingerprint · Write Like Me</title>
+<style>
+:root{--ink:#183c38;--teal:#007364;--muted:#556967;--line:#d9e0da;--mist:#c3e3d7;--rust:#99421c;--paper:#f7f6f1}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;margin:0}
+main{width:min(1140px,92%);margin:0 auto 48px}h1,h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:none}
+button:hover{background:#e5ebe4}button:focus-visible{outline:3px solid #a5481b;outline-offset:3px}
+nav,.brand,.controls,.legend,.legend span,.hero,.filters,.summary{display:flex;align-items:center}
+nav,.controls,.hero{justify-content:space-between}nav{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{gap:11px;font:bold 21px Georgia,serif;letter-spacing:-.45px}
+.print{font-size:13px;font-weight:600;border:1px solid #a9bcb6;border-radius:7px;padding:8px 14px}
+.hero{padding:34px 0 24px;gap:22px;flex-wrap:wrap}
+h1{font:normal clamp(38px,5vw,64px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:8px 0 13px}
+.kicker,.head{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.kicker{color:var(--teal);overflow-wrap:anywhere}.meta{font-size:14px;color:var(--muted)}
+.summary{gap:23px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.summary>div{border-left:1px solid #ccd7cf;padding-left:20px}.summary b{display:block;color:var(--ink);font:36px/1.18 Georgia,serif}
+.summary div:last-child b{color:var(--rust)}.note{font-size:13px;color:var(--muted);margin-bottom:18px}.note:empty{display:none}
+aside{background:#fff1e4;border-left:4px solid #b55021;padding:16px 22px;margin-bottom:24px;color:#733618}
+aside h2{font: bold 19px Georgia,serif;margin-bottom:7px}aside p{margin:3px 0;font-size:14px}
+.controls{gap:14px;flex-wrap:wrap;padding:9px 0 16px}
+.filters{background:#e8ece6;border-radius:9px;padding:4px;gap:2px}
+.filters button{border-radius:6px;font-size:13px;font-weight:600;padding:7px 13px}
+.filters button[aria-pressed=true]{background:var(--ink);color:white}
+.legend{gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}.legend span{gap:7px}
+.legend i{display:inline-block}.band{background:var(--mist);width:23px;height:11px;border-radius:4px}
+.average{height:16px;width:2px;background:var(--teal)}.old,.current{width:11px;height:11px;border-radius:50%}
+.old{background:white;border:2px solid #556967}.current{background:var(--ink);border:1px solid white}
+.sheet{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+ul{margin:0;padding:0}.metric{display:grid;align-items:center;gap:14px;padding:15px 24px;border-top:1px solid #e6ebe6;
+  font-variant-numeric:tabular-nums;grid-template-columns:228px minmax(150px,1fr) 106px 75px 75px 109px}
+.single .metric{grid-template-columns:228px minmax(150px,1fr) 106px 75px 109px}
+.metric[hidden]{display:none}.head{background:#eef2ee;border:none;padding-block:12px}
+.metric span{text-align:right}.metric .draft{text-align:right}.metric .before{color:var(--muted)}.metric .label{font-weight:600}
+small{color:var(--muted);display:block;font-size:12px;font-weight:400}
+.rail{height:24px;position:relative}.rail:before{content:"";background:#d8dfda;position:absolute;height:2px;top:11px;left:3%;right:3%}
+.rail i{position:absolute;top:50%;transform:translate(-50%,-50%)}.rail .band{transform:translateY(-50%);min-width:2px}
+.rail .old{width:17px;height:17px;background:transparent}.rail .average{height:22px}
+.status{justify-self:end;font-size:12px;font-weight:600;background:#e6f3ed;color:#0b6355;padding:4px 9px;border-radius:5px}
+.outside .status{color:var(--rust);background:#fff1e6}.outside .draft{color:var(--rust)}
+.outside .current{background:var(--rust)}.empty{padding:20px;text-align:center}
+footer{max-width:82ch;color:var(--muted);font-size:13px;line-height:1.55;margin:22px 0}
+footer h2{color:var(--ink);font-size:15px;margin-bottom:6px}
+@media(max-width:930px){
+.metric,.single .metric{grid-template-columns:1fr auto auto;grid-template-areas:"name name state" "rail rail rail" "typical before draft";gap:6px 14px;padding:18px}
+.head{display:none}.label{grid-area:name}.rail{grid-area:rail}.status{grid-area:state}.metric .typical{grid-area:typical;text-align:left}
+.metric .before{grid-area:before}.draft{grid-area:draft}.before:before{content:"Before "}.draft:before{content:"$draft_label "}.typical:before{content:"Profile "}
+.typical small{display:inline}.typical small:before{content:" · "}.metric{font-size:14px}.summary>div:first-child{padding-left:0;border:0}
+}
+@media(max-width:570px){
+.hero{padding-top:20px}.summary b{font-size:28px}.summary{gap:12px}.summary>div{padding-left:12px}
+.legend{gap:10px;font-size:12px}.brand{font-size:18px}.print{font-size:12px;padding:7px}.filters{width:100%}
+.filters button{flex:1;padding-inline:4px}.metric,.single .metric{grid-template-areas:"name name state" "rail rail rail" "typical typical typical" "before before draft";gap:5px;padding:14px}
+.metric .before,.single .metric .draft{text-align:left}.single .metric .draft{grid-column:1/-1}.metric .label{min-width:0}.status{font-size:11px}
+}
+@media print{
+body{background:white}main{width:100%;margin:0}.print,.filters,.empty{display:none}
+.metric[hidden]{display:grid}.metric,aside{break-inside:avoid}.rail,.legend{print-color-adjust:exact}
+}
+</style>
+</head>
+<body class="$mode"><main>
+<nav><div class="brand">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+<rect width="34" height="34" rx="9" fill="#183c38"/>
+<path d="M7 16v3m4-8v12m4-18v24m4-18v12m4-15v18m4-12v6" fill="none" stroke="#c3e3d7" stroke-width="2" stroke-linecap="round"/>
+</svg>Write Like Me</div><button class="print" type="button">Print or save PDF</button></nav>
+<header class="hero">
+<div><p class="kicker">$register</p><h1>Voice fingerprint</h1>
+<p class="meta">$samples samples · $evidence reference words &nbsp; / &nbsp; <span style="white-space:nowrap">$words</span></p></div>
+<div class="summary"><div><b>$count</b>Measures</div><div><b>$within</b>In range</div><div><b>$outside</b>Outside range</div></div>
+</header>
+<p class="note">$note</p>$notice
+<section aria-label="Voice measures">
+<div class="controls">
+<div class="filters" role="group" aria-label="Filter measures">
+<button aria-pressed="true" data-group="all">All</button><button aria-pressed="false" data-group="outside">Outside range</button><button aria-pressed="false" data-group="within">In range</button>
+</div>
+<div class="legend"><span><i class="band"></i>Range</span><span><i class="average"></i>Profile</span>$legend<span><i class="current"></i>$draft_label</span></div>
+</div>
+<div class="sheet">
+<div class="metric head" aria-hidden="true"><div>Measure</div><div>Comparison</div><span>Profile</span>$prior_heading<span>$draft_label</span><span>Assessment</span></div>
+<ul>$rows</ul>
+<p class="empty" role="status" hidden>No measures in this group.</p>
+</div>
+</section>
+<footer><h2>Reading the chart</h2>
+Each row starts at zero and has its own scale. The vertical line marks the pooled sample value.
+The shaded interval includes the variation observed in your samples and a margin for noise.
+Rate comparisons tolerate one stray use, based on the shorter text when reviewing an edit.
+Treat outliers as questions for the writer. A measured absence alone cannot establish a ban.
+This report keeps your prose and file paths out of the HTML.</footer>
+</main>
+<script>
+const filters = document.querySelectorAll('[data-group]');
+const rows = Array.from(document.querySelectorAll('li.metric'));
+for (const button of filters) {
+  button.addEventListener('click', () => {
+    for (const item of filters) item.setAttribute('aria-pressed', String(item === button));
+    const group = button.dataset.group;
+    for (const row of rows) row.hidden = group !== 'all' && !row.classList.contains(group);
+    document.querySelector('.empty').hidden = rows.some(row => !row.hidden);
+  });
+}
+document.querySelector('.print').addEventListener('click', () => window.print());
+</script>
+</body></html>

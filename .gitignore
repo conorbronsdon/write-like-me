@@ -6,3 +6,13 @@ __pycache__/
 /voice*.md
 /voice*.json
 /samples/
+*.voice.sqlite3*
+
+# Local reader studies
+/voice-study/
+/responses/
+*.answers.json
+private-key.json
+
+# Personal voice reports
+/voice-dashboard*.html

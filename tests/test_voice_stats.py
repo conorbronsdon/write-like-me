@@ -323,6 +323,60 @@ class CLI(unittest.TestCase):
         return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "voice_stats.py"), *args],
                               capture_output=True, text=True)
 
+    def test_published_review_example(self):
+        from pathlib import Path
+        from voice_stats import review_edit
+        root = Path(ROOT) / "examples"
+        samples = {p.name: p.read_text() for p in (root / "samples").glob("*.md")}
+        profile = build_profile(samples)
+        result = review_edit(samples["03-tools.md"], (root / "tools-edited.md").read_text(), profile)
+        changes = {item["feature"]: item for item in result["changes"]}
+        self.assertEqual(set(changes), {"sentence_mean", "paragraph_mean", "contraction_per_1k"})
+        self.assertTrue(all(item["status"] == "introduced" for item in changes.values()))
+        self.assertEqual(changes["sentence_mean"]["before"], 7.95)
+        self.assertEqual(changes["sentence_mean"]["after"], 16.27)
+        style = export_style(profile, (root / "voice.md").read_text())["style"]
+        self.assertEqual(len(style["register"]), 5)
+        self.assertNotIn("never", style["mechanics"].values())
+
+    def test_review_edit(self):
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            original, edited, profile = [Path(folder) / f for f in ("a", "b", "profile")]
+            original.write_text(PUNCHY)
+            edited.write_text(EVEN)
+            profile.write_text(json.dumps(build_profile({"a": PUNCHY})))
+
+            def review(a, b, *extra):
+                return self.run_cli("compare", b, "--profile", profile, "--before", a, *extra)
+
+            r = review(original, edited, "--json")
+            self.assertEqual(r.returncode, 1, r.stderr)
+            report = json.loads(r.stdout)
+            self.assertTrue(report["regressed"])
+            self.assertEqual({c["status"] for c in report["changes"]}, {"introduced"})
+            self.assertNotIn("requests", r.stdout)
+            self.assertIn("resolved:", review(edited, original).stdout)
+            same = review(edited, edited)
+            self.assertEqual(same.returncode, 0)
+            self.assertIn("unchanged:", same.stdout)
+            original.write_text("A short draft.")
+            self.assertIn("noisy", review(original, edited).stdout)
+            original.write_text("")
+            self.assertEqual(review(original, edited).returncode, 2)
+
+    def test_review_distance_and_shared_tolerance(self):
+        from voice_stats import review_edit
+        profile = build_profile({"sample": "A sentence. " * 2})
+        a, b = "One two three four. " * 100, "One two three four five six. " * 100
+        for x, y, status in [(a, b, "worsened"), (b, a, "improved")]:
+            changes = review_edit(x, y, profile)["changes"]
+            self.assertEqual(next(c["status"] for c in changes
+                                  if c["feature"] == "sentence_mean"), status)
+        short = "One two three? "
+        review = review_edit(short, short * 100, profile)
+        self.assertFalse(any(c["feature"] == "question_per_1k" for c in review["changes"]))
+
     def test_round_trip_and_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
             paths = []

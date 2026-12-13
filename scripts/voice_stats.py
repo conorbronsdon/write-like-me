@@ -3,7 +3,8 @@
 
 Usage:
   python3 scripts/voice_stats.py profile samples/*.md --out voice.json [--register NAME]
-  python3 scripts/voice_stats.py compare draft.md --profile voice.json [--json]
+  python3 scripts/voice_stats.py compare draft.md --profile voice.json [--before original.md] [--json]
+  python3 scripts/voice_stats.py learn --register NAME [--history NAME.voice.sqlite3] [draft.md sent.md ...] [--json]
   python3 scripts/voice_stats.py diff ai-draft.md sent.md [ai2.md sent2.md ...] [--json]
   python3 scripts/voice_stats.py export-style voice.json [--md voice.md] [--out style.json]
 
@@ -13,7 +14,10 @@ profile built from the others: a sample that drifts on several features is
 probably a different register and is reported as a warning.
 
 compare exits 1 when any feature falls outside its range, 0 when all are
-inside, and 2 on bad usage or unreadable input.
+inside, and 2 on bad usage or unreadable input. With --before, only new
+or worsened drift exits 1. Both texts share the shorter text's tolerance.
+Crossing the whole range in either direction adds an overcorrection warning,
+even when the final value is closer to the range.
 
 diff takes pairs of (AI draft, version the writer actually sent) and reports
 which features and words the writer's edits moved, and in how many pairs.
@@ -27,9 +31,11 @@ rules come only from confirmed absences in voice.md (evidence "writer said" or
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import sqlite3
 import statistics
 import sys
 from collections import Counter
@@ -286,20 +292,72 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
 
 def compare(draft: str, profile: dict) -> dict:
     m = measure(draft)
+    return assess(m, profile, m["words"])
+
+
+def comparison_ranges(profile: dict, tolerance_words: int) -> dict:
     # One occurrence in a short draft is noise, never a drift on its own: a
     # stray use is not too many, and a missing one is not too few.
-    one_use = 1000 / m["words"] if m["words"] else 0.0
-    drifts = []
-    for key, label in FEATURES.items():
+    one_use = 1000 / tolerance_words if tolerance_words else 0.0
+    ranges = {}
+    for key in FEATURES:
         lo, hi = profile["ranges"][key]
         if key.endswith("_per_1k"):
             hi = round(max(hi, profile["pooled"][key] + one_use), 2)
             lo = round(max(0.0, min(lo, profile["pooled"][key] - one_use)), 2)
+        ranges[key] = [lo, hi]
+    return ranges
+
+
+def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
+    ranges = comparison_ranges(profile, tolerance_words)
+    drifts = []
+    for key, label in FEATURES.items():
+        lo, hi = ranges[key]
         val = m[key]
         if val < lo or val > hi:
             drifts.append({"feature": key, "label": label, "draft": val,
                            "profile": profile["pooled"][key], "range": [lo, hi]})
     return {"words": m["words"], "short": m["words"] < MIN_WORDS, "drifts": drifts, "draft": m}
+
+
+def review_edit(before: str, after: str, profile: dict) -> dict:
+    """Compare distances from the same acceptable interval on each axis."""
+    return review_measurements(measure(before), measure(after), profile)
+
+
+def review_measurements(old: dict, new: dict, profile: dict) -> dict:
+    n = min(old["words"], new["words"])
+    if not n:
+        raise ValueError("both drafts need prose")
+    baseline, revision = (assess(m, profile, n) for m in (old, new))
+    bounds = {d["feature"]: d["range"] for d in baseline["drifts"] + revision["drifts"]}
+    changes = []
+    for key, limits in bounds.items():
+        lo, hi = limits
+
+        def distance(value):
+            return round(max(lo - value, 0, value - hi), 2)
+
+        a, b = distance(old[key]), distance(new[key])
+        if not a:
+            status = "introduced"
+        elif not b:
+            status = "resolved"
+        elif b > a:
+            status = "worsened"
+        elif b < a:
+            status = "improved"
+        else:
+            status = "unchanged"
+        crossed = (old[key] < lo and new[key] > hi) or (old[key] > hi and new[key] < lo)
+        changes.append({"feature": key, "label": FEATURES[key], "status": status,
+                        "overcorrection": crossed,
+                        "before": old[key], "after": new[key], "range": limits})
+    return {"before_words": old["words"], "after_words": new["words"],
+            "short": n < MIN_WORDS, "confidence": profile.get("confidence", "unknown"),
+            "changes": changes,
+            "regressed": any(c["status"] in ("introduced", "worsened") for c in changes)}
 
 
 def edit_diff(pairs: list[tuple[str, str]]) -> dict:
@@ -328,6 +386,69 @@ def edit_diff(pairs: list[tuple[str, str]]) -> dict:
             "words_cut": cut.most_common(15), "words_added": added.most_common(15)}
 
 
+def edit_observation(before: str, after: str) -> tuple[str, str, dict]:
+    """Keep numeric evidence only. Whitespace-only copies count once."""
+    old, new = measure(before), measure(after)
+    words = min(old["words"], new["words"])
+    if not words:
+        raise ValueError("both drafts need prose")
+    changes = {}
+    for key in FEATURES:
+        delta = round(new[key] - old[key], 2)
+        if key.endswith("_per_1k"):
+            floor = max(DIFF_MIN_RATE, round(1000 / words, 2))
+        else:
+            floor = DIFF_MIN_REL * max(old[key], new[key])
+        if abs(delta) > floor:
+            changes[key] = delta
+
+    def fingerprint(text):
+        normalized = " ".join(" ".join(paragraphs(text)).split())
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+    return fingerprint(before), fingerprint(after), changes
+
+
+def learn(pairs: list[tuple[str, str]], register: str, history: str | None = None) -> dict:
+    """Suggest preferences from independent, unanimous edits in one register."""
+    register = register.strip()
+    if not register or (not pairs and not history):
+        raise ValueError("learn needs a register and either edit pairs or a history")
+    observations = [edit_observation(*pair) for pair in pairs]
+    if history is not None and not history.endswith(".voice.sqlite3"):
+        raise ValueError("use a dedicated history ending in .voice.sqlite3")
+    if history and not pairs and not os.path.isfile(history):
+        raise ValueError("history does not exist; supply edit pairs to create it")
+    db = sqlite3.connect(history or ":memory:")
+    try:
+        with db:
+            db.execute("""CREATE TABLE IF NOT EXISTS edits_v1 (
+                genre TEXT NOT NULL, draft TEXT NOT NULL, published TEXT NOT NULL,
+                changes TEXT NOT NULL, PRIMARY KEY (genre, draft), UNIQUE (genre, published))""")
+            for draft, published, changes in observations:
+                db.execute("INSERT OR IGNORE INTO edits_v1 VALUES (?, ?, ?, ?)",
+                           (register, draft, published, json.dumps(changes)))
+            rows = [json.loads(row[0]) for row in db.execute(
+                "SELECT changes FROM edits_v1 WHERE genre = ?", (register,))]
+            added = db.total_changes
+    finally:
+        db.close()
+    proposals = []
+    if len(rows) >= 3:
+        for key, label in FEATURES.items():
+            shifts = [row.get(key, 0) for row in rows]
+            if min(shifts) > 0 or max(shifts) < 0:
+                direction = "increase" if shifts[0] > 0 else "decrease"
+                median = round(statistics.median(shifts), 2)
+                proposals.append({"feature": key, "direction": direction,
+                                  "median_change": median,
+                                  "evidence": f"writer edited — {label} {direction}d "
+                                              f"in {len(rows)} of {len(rows)} pairs "
+                                              f"(median change {median:+})."})
+    return {"register": register, "pairs": len(rows), "added": added,
+            "duplicates": len(observations) - added, "proposals": proposals}
+
+
 def read(path: str) -> str:
     if path == "-":
         return sys.stdin.read()
@@ -345,7 +466,13 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("compare", help="compare a draft to a profile")
     c.add_argument("draft")
     c.add_argument("--profile", required=True)
+    c.add_argument("--before", help="original draft; exit 1 only for new or worsened drift")
     c.add_argument("--json", action="store_true")
+    learn_parser = sub.add_parser("learn", help="propose voice preferences from the writer's edits")
+    learn_parser.add_argument("files", nargs="*", help="pairs of draft and writer-edited final")
+    learn_parser.add_argument("--register", required=True)
+    learn_parser.add_argument("--history", help="optional local history ending in .voice.sqlite3")
+    learn_parser.add_argument("--json", action="store_true")
     d = sub.add_parser("diff", help="what the writer's edits changed: AI draft, sent version, ...")
     d.add_argument("files", nargs="+", help="pairs: draft1 sent1 [draft2 sent2 ...]")
     d.add_argument("--json", action="store_true")
@@ -355,11 +482,24 @@ def main(argv: list[str] | None = None) -> int:
                                 "(default: the .md beside the profile, if it exists)")
     e.add_argument("--out", help="write JSON here instead of stdout")
     args = ap.parse_args(argv)
-    if args.cmd == "diff" and len(args.files) % 2:
-        print("error: diff needs pairs of files (AI draft, then the version you sent)",
+    if args.cmd in ("diff", "learn") and len(args.files) % 2:
+        print(f"error: {args.cmd} needs pairs of files (AI draft, then the version you sent)",
               file=sys.stderr)
         return 2
     try:
+        if args.cmd == "learn":
+            files = [read(f) for f in args.files]
+            report = learn(list(zip(files[::2], files[1::2])), args.register, args.history)
+            if args.json:
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            else:
+                print(f"{report['register']}: {report['pairs']} pairs, {report['added']} added, "
+                      f"{report['duplicates']} duplicates skipped. Profile unchanged.")
+                for item in report["proposals"]:
+                    print(f"Review preference: {item['evidence']}")
+                if not report["proposals"]:
+                    print("No proposal. A change must recur in every pair across at least three pairs.")
+            return 0
         if args.cmd == "profile":
             prof = build_profile({s: read(s) for s in args.samples}, args.register)
             for w in prof["warnings"]:
@@ -413,10 +553,28 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         profile = json.loads(read(args.profile))
         draft = read(args.draft)
+        if args.before is not None:
+            review = review_edit(read(args.before), draft, profile)
+            if args.json:
+                print(json.dumps(review, indent=2, ensure_ascii=False))
+            else:
+                if review["short"]:
+                    print(f"note: measurements are noisy under {MIN_WORDS} words.")
+                if review["confidence"] == "low":
+                    print("note: low-confidence profile.")
+                for item in review["changes"]:
+                    lo, hi = item["range"]
+                    print(f"{item['status']}: {item['label']}: "
+                          f"{item['before']} → {item['after']} (range {lo}–{hi})")
+                    if item["overcorrection"]:
+                        print("  possible overcorrection: crossed the entire profile range.")
+                if not review["changes"]:
+                    print("Both drafts are within the measured ranges.")
+            return int(review["regressed"])
         if not measure(draft)["words"]:
             raise ValueError(f"no words in {args.draft}")
         result = compare(draft, profile)
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:

@@ -80,6 +80,82 @@ To have avoid-ai-writing enforce your profile, export it as a `--style` config. 
 python3 scripts/voice_stats.py export-style voice.json --md voice.md --out style.json
 ```
 
+## See your voice fingerprint
+
+Generate a private, offline dashboard for a draft and its revision. This example uses two fictional reference essays, so the report warns about limited evidence.
+
+```bash
+python3 scripts/voice_stats.py profile examples/samples/01-the-migration.md examples/samples/02-on-hiring.md --register "Engineering essays" --out voice-essays.json
+python3 scripts/voice_dashboard.py examples/benchmark/personalized.md --before examples/tools-edited.md --profile voice-essays.json --out voice-dashboard.html
+```
+
+Open `voice-dashboard.html` in your browser. Filter to **Outside range** to see where the edit deserves a second look. Here contractions go from 5.59 to 78.43 per 1,000 words, crossing the full 23.75–49.4 range. Read the sentences before deciding to change them.
+
+Use your own profile for the same audience and omit `--before` for a single draft. Reports include the register name, counts and measurements. They omit draft text, common opening words and file paths. Keep the report private if your register label or measurements are sensitive. Choose a fresh HTML filename each time. The dashboard command exits 0 on successful generation even if a measure drifts.
+
+The same possible overcorrection appears in `compare --before` and as `overcorrection` on each changed feature in JSON. This warning is independent of distance. A feature can cross the whole range yet end closer to it. Only new or worsened drift affects the comparison exit code.
+
+## Can readers hear the difference?
+
+The [blind benchmark](BENCHMARK.md) creates offline reader ballots, keeps the answer key separate and reports recognition and voice preference by model. Try the fictional example with Python 3.9+.
+
+```bash
+python3 scripts/voice_benchmark.py build examples/benchmark/study.json voice-study
+```
+
+## Learn from edits you actually made
+
+Ask “What do I keep changing in my newsletter drafts?” Give the skill the AI drafts and the corresponding versions you personally edited. Keep each register separate. The first file in each pair is the draft.
+
+```bash
+python3 scripts/voice_stats.py learn --register newsletter \
+  draft1.md sent1.md draft2.md sent2.md draft3.md sent3.md
+```
+
+For example, if you split long sentences in all three pieces, the skill can show a paragraph with one such edit and ask whether to make that a preference. You can approve it, narrow it to a particular situation, or decline. Only the agent's `refine` step changes the Markdown profile after approval. The command leaves your profile alone.
+
+### Accumulate evidence over time
+
+To remember a pair for the next session, choose a private local file. Repeat the first command with each new pair. The second command reviews the same history.
+
+```bash
+python3 scripts/voice_stats.py learn --register newsletter --history edits.voice.sqlite3 draft.md sent.md
+python3 scripts/voice_stats.py learn --register newsletter --history edits.voice.sqlite3 --json
+```
+
+Without `--history`, the evidence lasts for one invocation. The optional SQLite file stores register labels, hashes of normalized prose and numeric changes. Keep it private. Someone with a copy of a draft could check its hash. Deleting the file discards all registers in that history. A repeated draft or final counts once per register, with the first pair retained. To correct a pair, rebuild a fresh history from the desired pairs.
+
+A feature must move in the same direction in every pair, with at least three pairs. Length changes must exceed 10% of the larger value. Rate changes must exceed both 1.5 per thousand and the rate of one use in the shorter piece. One contrary or unchanged pair can therefore suppress a suggestion. Use `diff` to examine exceptions. The totals and median change describe your edits. They don't set writing quotas.
+
+## Did cleanup change my voice?
+
+Save the original and the edited draft. Use the same register you calibrated for the piece.
+
+```bash
+python3 scripts/voice_stats.py compare edited.md --before original.md --profile voice.json
+```
+
+Try it with the [fictional profile](examples/voice.md) and an intentionally overedited version of one sample.
+
+```bash
+python3 scripts/voice_stats.py profile examples/samples/*.md --out voice-demo.json
+python3 scripts/voice_stats.py compare examples/tools-edited.md --before examples/samples/03-tools.md --profile voice-demo.json
+```
+
+Expect exit 1. Average sentence length rises from 7.95 to 16.27 words. Paragraphs contain fewer sentences and contractions nearly disappear. This illustrates the report using a calibration sample. It does not test performance on unseen writing.
+
+The report shows which features moved outside your range, which came back, and which stayed outside. A change from 14 to 12 words per sentence improves a draft with an upper bound of 11. A change from 10 to 12 introduces drift. Both end at 12, but only the second makes this feature worse.
+
+Add `--json` for a per-feature report without excerpts or sample paths. Exit 1 means the edit introduced or worsened at least one drift. Exit 0 includes unchanged drift. Exit 2 means bad input. Both drafts use the shorter draft's one-use tolerance for rates. Treat short drafts and low-confidence profiles as prompts for review.
+
+With [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing), pass the Markdown profile to the agent for a cleanup, then run the comparison above on the result.
+
+```text
+/avoid-ai-writing --mode rewrite --file original.md --voice-profile voice.md
+```
+
+The Markdown file carries evidence and preferences. The JSON file holds measurements for the local script. A comparison can't tell whether a claim is true or whether a joke landed.
+
 ## Modes
 
 - `calibrate`: samples in, `voice.md` (plus `voice.json`) out. Shows you the profile and asks what's wrong with it.
