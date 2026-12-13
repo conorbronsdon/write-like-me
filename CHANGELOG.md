@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-13)
+
+- Check a Substack export against a local voice profile and document how to select a newsletter profile.
 
 - Added an offline voice dashboard for single drafts or edits. A new advisory in `compare --before` flags edits that cross both ends of a measured range.
 

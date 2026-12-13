@@ -1,7 +1,7 @@
 ---
 name: write-like-me
 description: Build a voice profile from someone's own writing samples, then draft, edit, or check text against it so the agent writes like that person instead of like a model. Use when asked to "write like me," "match my voice," "learn my writing style," "make this sound like me," "build a voice profile," "learn from my edits," or "does this sound like me." Measures the samples (sentence rhythm, punctuation, openers) and backs every rule with a quoted excerpt. Pairs with avoid-ai-writing, which removes AI patterns; this skill adds the writer's own.
-version: 0.1.0
+version: 0.2.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, Codex, OpenClaw, Hermes Agent, etc.). The optional measurement script needs Python 3.9+ and no packages; without it the skill estimates the same features by reading.
 metadata:
