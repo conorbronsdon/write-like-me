@@ -1,0 +1,16 @@
+{
+  "register": "engineering essay",
+  "references": ["../samples/01-the-migration.md", "../samples/02-on-hiring.md"],
+  "cases": [
+    {
+      "id": "tools",
+      "original": "../samples/03-tools.md",
+      "models": {
+        "illustrative edits": {
+          "generic": "../tools-edited.md",
+          "personalized": "personalized.md"
+        }
+      }
+    }
+  ]
+}
