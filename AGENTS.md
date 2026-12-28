@@ -12,7 +12,7 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 - `tests/test_voice_stats.py`: run with `python3 -m unittest discover -s tests -v`.
 - `tests/test_workflows.py`: CI supply-chain guard (same command). Every `uses:` in `.github/` is pinned to a full commit SHA, every workflow sets top-level `permissions:`, and `.github/dependabot.yml` watches `github-actions`.
 - `examples/samples/`: three short invented samples in one voice, and `examples/off-voice-draft.md`, a generic draft that must drift. The CLI test depends on both; keep them in sync.
-- `.claude-plugin/plugin.json`: Claude Code plugin manifest. Its `version` must match the `SKILL.md` frontmatter `version`.
+- `.claude-plugin/plugin.json`: Claude Code plugin manifest. Its `version` must match `metadata.version` in the `SKILL.md` frontmatter (the Agent Skills spec has no top-level `version`).
 
 - `scripts/voice_benchmark.py` and `scripts/ballot.html` implement the offline reader study. Keep answer keys and measurements out of reader packets. Run `tests/test_benchmark.py` via discovery.
 
