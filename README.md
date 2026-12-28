@@ -140,7 +140,7 @@ The same possible overcorrection appears in `compare --before` and as `overcorre
 
 ## Can readers hear the difference?
 
-The [blind benchmark](BENCHMARK.md) creates offline reader ballots, keeps the answer key separate and reports recognition and voice preference by model. Try the fictional example with Python 3.9+.
+The [blind benchmark](BENCHMARK.md) creates offline reader ballots, keeps the answer key separate and reports recognition and voice preference by model. It can also test the skill against a [strong plain prompt](BENCHMARK.md#test-against-a-strong-plain-prompt) given the same samples, with a pass mark you set first. Try the fictional example with Python 3.9+.
 
 ```bash
 python3 scripts/voice_benchmark.py build examples/benchmark/study.json voice-study
