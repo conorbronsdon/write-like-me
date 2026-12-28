@@ -2,8 +2,9 @@
 """Measure writing style features and compare a draft to a voice profile.
 
 Usage:
-  python3 scripts/voice_stats.py profile samples/*.md --out voice.json [--register NAME]
+  python3 scripts/voice_stats.py profile samples/*.md --out voice.json [--register NAME] [--transcript talk.md]
   python3 scripts/voice_stats.py compare draft.md --profile voice.json [--before original.md] [--json]
+  python3 scripts/voice_stats.py overlap draft.md samples/*.md [--source brief.md] [--json]
   python3 scripts/voice_stats.py learn --register NAME [--history NAME.voice.sqlite3] [draft.md sent.md ...] [--json]
   python3 scripts/voice_stats.py diff ai-draft.md sent.md [ai2.md sent2.md ...] [--json]
   python3 scripts/voice_stats.py export-style voice.json [--md voice.md] [--out style.json]
@@ -11,13 +12,18 @@ Usage:
 profile stores per-sample measurements, the pooled value, and a range for
 each feature. It also holds each sample out in turn and compares it to a
 profile built from the others: a sample that drifts on several features is
-probably a different register and is reported as a warning.
+probably a different register and is reported as a warning. A sample that
+mostly repeats a longer one is left out and reported. A --transcript counts
+toward word choice only: its punctuation and breaks are the transcriber's.
 
 compare exits 1 when any feature falls outside its range, 0 when all are
 inside, and 2 on bad usage or unreadable input. With --before, only new
 or worsened drift exits 1. Both texts share the shorter text's tolerance.
 Crossing the whole range in either direction adds an overcorrection warning,
 even when the final value is closer to the range.
+
+overlap lists runs of words a draft shares with a sample but not with --source.
+It exits 1 when it finds one, 0 when it finds none, and 2 on bad input.
 
 diff takes pairs of (AI draft, version the writer actually sent) and reports
 which features and words the writer's edits moved, and in how many pairs.
@@ -54,6 +60,10 @@ FEATURES = {
     "first_person_per_1k": "First person (I/me/my) per 1,000 words",
     "second_person_per_1k": "Second person (you/your) per 1,000 words",
 }
+# These follow from words alone. Everything else depends on punctuation, sentence
+# or paragraph breaks, which a transcript takes from the transcriber.
+WORD_FEATURES = {"contraction_per_1k", "first_person_per_1k", "second_person_per_1k"}
+SURFACE_FEATURES = [k for k in FEATURES if k not in WORD_FEATURES]
 # Rate features get an absolute slack (per 1,000 words) so a feature at zero
 # in the samples still tolerates a stray use, and length features a relative one.
 ABS_SLACK = 1.5
@@ -66,6 +76,15 @@ REGISTER_MIN_WORDS = 2 * MIN_WORDS
 # A change smaller than this, in one edit pair, is noise (deleting one word).
 DIFF_MIN_RATE = ABS_SLACK
 DIFF_MIN_REL = 0.10
+
+# Two samples are the same piece when at least half of the shorter one's
+# five-word sequences appear in the other. Separate pieces share almost none,
+# and one edited word breaks five sequences, so a light re-edit still matches.
+DUPLICATE_RUN = 5
+DUPLICATE_SHARE = 0.5
+# A shared run this long is a copied sentence, not a habit of phrasing.
+OVERLAP_RUN = 8
+OVERLAP_MIN_CONTENT = 3
 
 # avoid-ai-writing's check-style.js allows one em dash per 1,000 words under
 # emDash "sparing", so a measured rate in (0, 1] exports as "sparing".
@@ -176,10 +195,68 @@ def infer_quotes(text: str) -> dict:
     return out
 
 
-def feature_ranges(per: dict[str, dict], pooled: dict) -> dict[str, list[float]]:
+def word_runs(words: list[str], size: int) -> set[tuple[str, ...]]:
+    return {tuple(words[i:i + size]) for i in range(len(words) - size + 1)}
+
+
+def plain_words(text: str) -> list[str]:
+    return [w.lower().replace("’", "'") for w in WORD.findall(" ".join(paragraphs(text)))]
+
+
+def find_duplicates(samples: dict[str, str], transcripts: set[str]) -> dict[str, str]:
+    """Map each repeated sample to the longer sample that already covers it."""
+    words = {name: plain_words(text) for name, text in samples.items()}
+    # Between equal copies keep the one marked as a transcript: marking it says
+    # its punctuation can't be trusted, and that holds for the other copy too.
+    order = sorted(samples, key=lambda n: (-len(words[n]), n not in transcripts))
+    kept: dict[str, set] = {}
+    out = {}
+    for name in order:
+        runs = word_runs(words[name], min(DUPLICATE_RUN, len(words[name]) or 1))
+        match = next((k for k, other in kept.items()
+                      if runs and len(runs & other) >= DUPLICATE_SHARE * len(runs)), None)
+        if match is None:
+            kept[name] = runs
+        else:
+            out[name] = match
+    return out
+
+
+def overlap(draft: str, samples: dict[str, str], source: str = "") -> list[dict]:
+    """Runs of OVERLAP_RUN+ words the draft shares with a sample but not the source."""
+    body = " ".join(paragraphs(draft))
+    spans = [m.span() for m in WORD.finditer(body)]
+    words = plain_words(draft)
+    allowed = word_runs(plain_words(source), OVERLAP_RUN)
+    known = {name: word_runs(plain_words(text), OVERLAP_RUN) - allowed
+             for name, text in samples.items()}
+    found = []
+    start = None
+    names: set[str] = set()
+    for i in range(len(words) + 1):
+        run = tuple(words[i:i + OVERLAP_RUN])
+        hits = {name for name, runs in known.items() if run in runs}
+        if hits:
+            start = i if start is None else start
+            names |= hits
+        elif start is not None:
+            end = i - 1 + OVERLAP_RUN
+            content = [w for w in words[start:end] if w not in STOPWORDS]
+            if len(content) >= OVERLAP_MIN_CONTENT:
+                found.append({"text": body[spans[start][0]:spans[end - 1][1]],
+                              "words": end - start, "samples": sorted(names)})
+            start, names = None, set()
+    return found
+
+
+def feature_ranges(per: dict[str, dict], pooled: dict,
+                   transcripts: set[str] = frozenset()) -> dict[str, list[float]]:
     ranges = {}
     for key in FEATURES:
-        vals = [m[key] for m in per.values() if m["words"]]
+        if pooled[key] is None:
+            continue
+        vals = [m[key] for name, m in per.items()
+                if m["words"] and (key in WORD_FEATURES or name not in transcripts)]
         lo, hi = (min(vals), max(vals)) if vals else (pooled[key], pooled[key])
         if key.endswith("_per_1k"):
             lo, hi = max(0.0, lo - ABS_SLACK), hi + ABS_SLACK
@@ -189,7 +266,19 @@ def feature_ranges(per: dict[str, dict], pooled: dict) -> dict[str, list[float]]
     return ranges
 
 
-def holdout(samples: dict[str, str], per: dict[str, dict]) -> dict[str, list[str]]:
+def pool(samples: dict[str, str], per: dict[str, dict], transcripts: set[str]) -> dict:
+    """Pooled values, ranges, and the features these samples can't support."""
+    pooled = measure("\n\n".join(samples.values()))
+    if transcripts & set(samples):
+        written = measure("\n\n".join(t for n, t in samples.items() if n not in transcripts))
+        for key in (*SURFACE_FEATURES, "sentences", "top_openers"):
+            pooled[key] = written[key] if written["words"] else None
+    return {"pooled": pooled, "ranges": feature_ranges(per, pooled, transcripts),
+            "unmeasured": [k for k in FEATURES if pooled[k] is None]}
+
+
+def holdout(samples: dict[str, str], per: dict[str, dict],
+            transcripts: set[str] = frozenset()) -> dict[str, list[str]]:
     """Compare each sample to a profile built from the others."""
     if len(samples) < 3:
         return {}
@@ -197,32 +286,37 @@ def holdout(samples: dict[str, str], per: dict[str, dict]) -> dict[str, list[str
     for name, text in samples.items():
         rest = {k: v for k, v in samples.items() if k != name}
         rest_per = {k: per[k] for k in rest}
-        rest_pooled = measure("\n\n".join(rest.values()))
-        prof = {"pooled": rest_pooled, "ranges": feature_ranges(rest_per, rest_pooled)}
-        out[name] = [d["feature"] for d in compare(text, prof)["drifts"]]
+        prof = pool(rest, rest_per, transcripts)
+        out[name] = [d["feature"] for d in compare(text, prof)["drifts"]
+                     if name not in transcripts or d["feature"] in WORD_FEATURES]
     return out
 
 
-def build_profile(samples: dict[str, str], register: str | None = None) -> dict:
+def build_profile(samples: dict[str, str], register: str | None = None,
+                  transcripts: set[str] = frozenset()) -> dict:
+    duplicates = find_duplicates(samples, transcripts)
+    samples = {k: v for k, v in samples.items() if k not in duplicates}
     per = {name: measure(text) for name, text in samples.items()}
-    pooled = measure("\n\n".join(samples.values()))
-    held = holdout(samples, per)
+    stats = pool(samples, per, transcripts)
+    held = holdout(samples, per, transcripts)
     warnings = [f"{name} drifts from the other samples on {len(feats)} features "
                 f"({', '.join(feats)}); it may be a different register. Profile it "
                 f"separately, or drop it from this profile."
                 for name, feats in held.items()
                 if len(feats) >= REGISTER_DRIFTS and per[name]["words"] >= REGISTER_MIN_WORDS]
-    words = pooled["words"]
+    # Rhythm and punctuation rest on written samples, so confidence does too.
+    written = [v["words"] for k, v in per.items() if k not in transcripts]
     return {
         "version": 2,
         "register": register,
-        "confidence": "low" if words < 1500 or len(samples) < 3 else "normal",
-        "samples": {k: {"words": v["words"], "holdout_drifts": held.get(k, [])}
+        "confidence": "low" if sum(written) < 1500 or len(written) < 3 else "normal",
+        "samples": {k: {"words": v["words"], "holdout_drifts": held.get(k, []),
+                        **({"transcript": True} if k in transcripts else {})}
                     for k, v in per.items()},
+        "duplicates": duplicates,
         "warnings": warnings,
-        "pooled": pooled,
-        "ranges": feature_ranges(per, pooled),
-        "quotes": infer_quotes("\n\n".join(samples.values())),
+        **stats,
+        "quotes": infer_quotes("\n\n".join(v for k, v in samples.items() if k not in transcripts)),
     }
 
 
@@ -270,7 +364,7 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
                                          f"\"writer edited\" evidence; not exported")
     if "emDash" not in mechanics:
         rate = profile["pooled"]["em_dash_per_1k"]
-        if 0 < rate <= SPARING_MAX_PER_1K:
+        if rate is not None and 0 < rate <= SPARING_MAX_PER_1K:
             mechanics["emDash"] = "sparing"
     quotes = profile.get("quotes")
     if quotes is None:
@@ -295,12 +389,17 @@ def compare(draft: str, profile: dict) -> dict:
     return assess(m, profile, m["words"])
 
 
+def measured_features(profile: dict) -> list[str]:
+    """Skip only what the profile declares unmeasured, so a damaged one still fails."""
+    return [k for k in FEATURES if k not in profile.get("unmeasured", ())]
+
+
 def comparison_ranges(profile: dict, tolerance_words: int) -> dict:
     # One occurrence in a short draft is noise, never a drift on its own: a
     # stray use is not too many, and a missing one is not too few.
     one_use = 1000 / tolerance_words if tolerance_words else 0.0
     ranges = {}
-    for key in FEATURES:
+    for key in measured_features(profile):
         lo, hi = profile["ranges"][key]
         if key.endswith("_per_1k"):
             hi = round(max(hi, profile["pooled"][key] + one_use), 2)
@@ -312,7 +411,8 @@ def comparison_ranges(profile: dict, tolerance_words: int) -> dict:
 def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
     ranges = comparison_ranges(profile, tolerance_words)
     drifts = []
-    for key, label in FEATURES.items():
+    for key in ranges:
+        label = FEATURES[key]
         lo, hi = ranges[key]
         val = m[key]
         if val < lo or val > hi:
@@ -480,7 +580,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("profile", help="measure samples and write a profile")
-    p.add_argument("samples", nargs="+")
+    p.add_argument("samples", nargs="*")
+    p.add_argument("--transcript", action="append", default=[], metavar="FILE",
+                   help="dictated or transcribed sample; measures word choice only (repeatable)")
     p.add_argument("--out", help="write JSON here instead of stdout")
     p.add_argument("--register", help="label for this profile, e.g. newsletter or linkedin")
     c = sub.add_parser("compare", help="compare a draft to a profile")
@@ -488,6 +590,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--profile", required=True)
     c.add_argument("--before", help="original draft; exit 1 only for new or worsened drift")
     c.add_argument("--json", action="store_true")
+    o = sub.add_parser("overlap", help="find sample wording copied into a draft")
+    o.add_argument("draft")
+    o.add_argument("samples", nargs="+")
+    o.add_argument("--source", help="brief or original draft; wording found there is allowed")
+    o.add_argument("--json", action="store_true")
     learn_parser = sub.add_parser("learn", help="propose voice preferences from the writer's edits")
     learn_parser.add_argument("files", nargs="*", help="pairs of draft and writer-edited final")
     learn_parser.add_argument("--register", required=True)
@@ -521,7 +628,15 @@ def main(argv: list[str] | None = None) -> int:
                     print("No proposal. A change must recur in every pair across at least three pairs.")
             return 0
         if args.cmd == "profile":
-            prof = build_profile({s: read(s) for s in args.samples}, args.register)
+            paths = [*args.samples, *args.transcript]
+            if not paths:
+                raise ValueError("profile needs at least one sample")
+            prof = build_profile({s: read(s) for s in paths}, args.register, set(args.transcript))
+            for name, match in prof["duplicates"].items():
+                print(f"warning: {name} repeats {match}; left out of the profile.", file=sys.stderr)
+            if prof["unmeasured"]:
+                print("note: transcripts only. Sentence, paragraph and punctuation habits are "
+                      "not measured; add written samples for those.", file=sys.stderr)
             for w in prof["warnings"]:
                 print(f"warning: {w}", file=sys.stderr)
             out = json.dumps(prof, indent=2, ensure_ascii=False)
@@ -553,6 +668,20 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(out)
             return 0
+        if args.cmd == "overlap":
+            draft = read(args.draft)
+            if not measure(draft)["words"]:
+                raise ValueError(f"no words in {args.draft}")
+            found = overlap(draft, {s: read(s) for s in args.samples},
+                            read(args.source) if args.source else "")
+            if args.json:
+                print(json.dumps({"overlaps": found}, indent=2, ensure_ascii=False))
+            else:
+                for item in found:
+                    print(f"copied from {', '.join(item['samples'])}: \"{item['text']}\"")
+                if not found:
+                    print(f"No run of {OVERLAP_RUN} or more words is shared with a sample.")
+            return int(bool(found))
         if args.cmd == "diff":
             files = [read(f) for f in args.files]
             empty = [f for f, t in zip(args.files, files) if not measure(t)["words"]]
@@ -602,6 +731,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if result["short"]:
             print(f"note: draft is {result['words']} words; measurements are noisy under {MIN_WORDS}.")
+        if profile.get("unmeasured"):
+            print("note: this profile comes from transcripts, so rhythm and punctuation "
+                  "were not checked.")
         if not result["drifts"]:
             print("On voice: every measured feature is inside the profile's range.")
         for d in result["drifts"]:

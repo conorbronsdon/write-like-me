@@ -14,6 +14,13 @@ from voice_stats import build_profile, compare, edit_diff, export_style, infer_q
 PUNCHY = ("I tried it. It broke. So I read the logs for an hour, and the answer was "
           "sitting in line three the whole time — a typo in a config file nobody "
           "had touched since March. Fixed. ") * 20
+# Two more pieces in PUNCHY's rhythm with their own words.
+PUNCHY_2 = ("I called them. Nobody answered. Then I drove to the office in the rain, and the door was "
+            "propped open with a chair all day — a broken lock on a building nobody "
+            "had checked since August. Typical. ") * 20
+PUNCHY_3 = ("I wrote one. They hated it. But I kept the second draft for a year, and the opening was "
+            "better than anything we sent them later — a plain line about a bridge nobody "
+            "had crossed since winter. Lucky. ") * 20
 EVEN = ("The system processes incoming requests in a consistent manner. "
         "The team reviews each result against the documented criteria. "
         "The process ensures quality across every stage of delivery. ") * 20
@@ -74,8 +81,7 @@ class Measure(unittest.TestCase):
 
 class ProfileAndCompare(unittest.TestCase):
     def setUp(self):
-        self.profile = build_profile({"a": PUNCHY, "b": PUNCHY.replace("March", "May"),
-                                      "c": PUNCHY.replace("hour", "afternoon")})
+        self.profile = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3})
 
     def test_low_confidence_when_small(self):
         self.assertEqual(build_profile({"a": "Short text here."})["confidence"], "low")
@@ -126,20 +132,19 @@ class Registers(unittest.TestCase):
     """Holdout check: a sample in another register must warn; one register must not."""
 
     def test_mixed_register_warns_on_the_odd_sample(self):
-        prof = build_profile({"a": PUNCHY, "b": PUNCHY.replace("March", "May"),
-                              "c": PUNCHY.replace("hour", "afternoon"), "memo": EVEN})
+        prof = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3, "memo": EVEN})
         self.assertEqual(len(prof["warnings"]), 1)
         self.assertIn("memo", prof["warnings"][0])
         self.assertGreaterEqual(len(prof["samples"]["memo"]["holdout_drifts"]), 3)
 
     def test_one_register_does_not_warn(self):
-        prof = build_profile({"a": PUNCHY, "b": PUNCHY.replace("March", "May"),
-                              "c": PUNCHY.replace("hour", "afternoon")})
+        prof = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3})
+        self.assertEqual(len(prof["samples"]), 3)
         self.assertEqual(prof["warnings"], [])
 
     def test_short_odd_sample_records_drift_but_does_not_warn(self):
         short_even = EVEN[:len(EVEN) // 4]  # about 70 words: too noisy to warn on
-        prof = build_profile({"a": PUNCHY, "b": PUNCHY, "c": PUNCHY, "memo": short_even})
+        prof = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3, "memo": short_even})
         self.assertEqual(prof["warnings"], [])
         self.assertTrue(prof["samples"]["memo"]["holdout_drifts"])
 
@@ -426,7 +431,7 @@ class CLI(unittest.TestCase):
     def test_profile_warning_goes_to_stderr(self):
         with tempfile.TemporaryDirectory() as d:
             paths = []
-            for i, text in enumerate([PUNCHY, PUNCHY, PUNCHY, EVEN]):
+            for i, text in enumerate([PUNCHY, PUNCHY_2, PUNCHY_3, EVEN]):
                 p = os.path.join(d, f"s{i}.md")
                 with open(p, "w", encoding="utf-8") as fh:
                     fh.write(text)

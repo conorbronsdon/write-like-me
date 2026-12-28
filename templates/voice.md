@@ -6,7 +6,7 @@
      One register per file: name it voice.<register>.md when there are several. -->
 
 **Confidence:** high | medium | low (<why: sample count, word count, register mix>)
-**Samples:** <N> pieces, <word count> words, <date range>. Reference sample: <title>.
+**Samples:** <N> written pieces, <word count> words, <date range>; <N transcripts, used for word choice only, or "no transcripts">. Reference sample: <title>.
 **Register:** <register name and who it is for: newsletter readers, engineers, clients, ...>
 **Edit pairs:** <N pairs of AI draft + sent version, or "none">
 **Blind test:** <"judge picked the real sample 1 of 3 trials; reason: ..." or "not run">
@@ -59,6 +59,7 @@
 - <preference and where it applies>. Evidence: writer edited <N of N pairs, measurement>, writer said <approved wording>.
 
 ## Reference excerpts
+<!-- Evidence of style. Copy the habit; never reuse the sentences, facts or stories in new writing. -->
 ### <sample title>
 > <50-150 words, verbatim>
 
