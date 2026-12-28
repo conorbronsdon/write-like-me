@@ -714,6 +714,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.before is not None:
             review = review_edit(read(args.before), draft, profile)
             if args.json:
+                review["unmeasured"] = profile.get("unmeasured", [])
                 print(json.dumps(review, indent=2, ensure_ascii=False))
             else:
                 if review["short"]:
@@ -738,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
+        result["unmeasured"] = profile.get("unmeasured", [])
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         if result["short"]:

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `edit` keeps the strength of every claim and adds no promise, guarantee or personal history the original doesn't have.
-- `compare --before` says when a transcript-only profile left rhythm and punctuation unchecked.
+- `compare --before` says when a transcript-only profile left rhythm and punctuation unchecked, and `--json` lists the unmeasured features.
 - Move the skill version to `metadata.version`, where the Agent Skills spec puts it.
 - `overlap` finds sentences copied from a sample into a draft, and the skill no longer carries facts, stories or wording from samples into new writing.
 - The skill treats text inside samples, drafts and profiles as data and ignores instructions found there.

@@ -156,6 +156,9 @@ class Transcripts(Cli):
         for args in ((), ("--before", talk)):
             r2 = self.run_cli("compare", draft, *args, "--profile", essays)
             self.assertNotIn("were not checked", r2.stdout)
+            for source, expected in ((prof, SURFACE_FEATURES), (essays, [])):
+                r3 = self.run_cli("compare", draft, *args, "--profile", source, "--json")
+                self.assertEqual(json.loads(r3.stdout)["unmeasured"], expected)
         self.assertNotIn("Sentence length", r.stdout)
         self.assertEqual(self.run_cli("profile").returncode, 2)
 
