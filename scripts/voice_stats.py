@@ -200,52 +200,58 @@ def word_runs(words: list[str], size: int) -> set[tuple[str, ...]]:
 
 
 def plain_words(text: str) -> list[str]:
-    return [w.lower().replace("’", "'") for w in WORD.findall(" ".join(paragraphs(text)))]
+    return [w.lower().replace("’", "'") for w in WORD.findall(text)]
 
 
 def find_duplicates(samples: dict[str, str], transcripts: set[str]) -> dict[str, str]:
     """Map each repeated sample to the longer sample that already covers it."""
-    words = {name: plain_words(text) for name, text in samples.items()}
+    words = {name: plain_words(" ".join(paragraphs(text))) for name, text in samples.items()}
     # Between equal copies keep the one marked as a transcript: marking it says
     # its punctuation can't be trusted, and that holds for the other copy too.
     order = sorted(samples, key=lambda n: (-len(words[n]), n not in transcripts))
-    kept: dict[str, set] = {}
+    kept: list[str] = []
     out = {}
     for name in order:
-        runs = word_runs(words[name], min(DUPLICATE_RUN, len(words[name]) or 1))
-        match = next((k for k, other in kept.items()
-                      if runs and len(runs & other) >= DUPLICATE_SHARE * len(runs)), None)
+        size = min(DUPLICATE_RUN, len(words[name]) or 1)
+        runs = word_runs(words[name], size)
+        match = next((k for k in kept if runs and
+                      len(runs & word_runs(words[k], size)) >= DUPLICATE_SHARE * len(runs)), None)
         if match is None:
-            kept[name] = runs
+            kept.append(name)
         else:
             out[name] = match
     return out
 
 
+def prose(text: str) -> str:
+    """The text as one line, headings included: a copied title is still a copy."""
+    return " ".join(paragraphs(re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", text)))
+
+
 def overlap(draft: str, samples: dict[str, str], source: str = "") -> list[dict]:
     """Runs of OVERLAP_RUN+ words the draft shares with a sample but not the source."""
-    body = " ".join(paragraphs(draft))
+    body = prose(draft)
     spans = [m.span() for m in WORD.finditer(body)]
-    words = plain_words(draft)
-    allowed = word_runs(plain_words(source), OVERLAP_RUN)
-    known = {name: word_runs(plain_words(text), OVERLAP_RUN) - allowed
-             for name, text in samples.items()}
+    words = plain_words(body)
+    allowed = word_runs(plain_words(prose(source)), OVERLAP_RUN)
+    # Follow each sample separately, so a run names only samples that hold all of it.
+    runs: dict[tuple[int, int], list[str]] = {}
+    for name in sorted(samples):
+        known = word_runs(plain_words(prose(samples[name])), OVERLAP_RUN) - allowed
+        start = None
+        for i in range(len(words) + 1):
+            if tuple(words[i:i + OVERLAP_RUN]) in known:
+                start = i if start is None else start
+            elif start is not None:
+                runs.setdefault((start, i - 1 + OVERLAP_RUN), []).append(name)
+                start = None
     found = []
-    start = None
-    names: set[str] = set()
-    for i in range(len(words) + 1):
-        run = tuple(words[i:i + OVERLAP_RUN])
-        hits = {name for name, runs in known.items() if run in runs}
-        if hits:
-            start = i if start is None else start
-            names |= hits
-        elif start is not None:
-            end = i - 1 + OVERLAP_RUN
-            content = [w for w in words[start:end] if w not in STOPWORDS]
-            if len(content) >= OVERLAP_MIN_CONTENT:
-                found.append({"text": body[spans[start][0]:spans[end - 1][1]],
-                              "words": end - start, "samples": sorted(names)})
-            start, names = None, set()
+    for (start, end), names in sorted(runs.items()):
+        inside = any(a <= start and end <= b and (a, b) != (start, end) for a, b in runs)
+        content = [w for w in words[start:end] if w not in STOPWORDS]
+        if not inside and len(content) >= OVERLAP_MIN_CONTENT:
+            found.append({"text": body[spans[start][0]:spans[end - 1][1]],
+                          "words": end - start, "samples": names})
     return found
 
 

@@ -51,6 +51,10 @@ class Duplicates(Cli):
         self.assertEqual(prof["duplicates"], {"half": "web", "letter": "web"})
         self.assertEqual(list(prof["samples"]), ["web"])
 
+    def test_excerpt_shorter_than_the_window_still_matches(self):
+        prof = build_profile({"long": "One two three four five six.", "short": "One two three four."})
+        self.assertEqual(prof["duplicates"], {"short": "long"})
+
     def test_separate_pieces_are_kept_even_with_a_shared_footer(self):
         footer = "\nThanks for reading. Reply to this email and tell me what I missed.\n"
         prof = build_profile({k: v + footer for k, v in SAMPLES.items()})
@@ -146,6 +150,21 @@ class Overlap(Cli):
         for name, text in SAMPLES.items():
             rest = {k: v for k, v in SAMPLES.items() if k != name}
             self.assertEqual(overlap(text, rest), [], name)
+
+    def test_headings_count_in_the_draft_sample_and_source(self):
+        title = "Copper lanterns swung above seven quiet market stalls"
+        for draft in (f"# {title}\n\nWe ship Friday.", f"{title}. We ship Friday."):
+            for sample in (f"## {title}\n\nOther words.", title):
+                self.assertEqual(overlap(draft, {"s": sample})[0]["text"], title)
+            self.assertEqual(overlap(draft, {"s": title}, f"# {title}\n"), [])
+
+    def test_a_run_names_only_samples_that_hold_all_of_it(self):
+        draft = "copper lanterns swung above seven quiet market stalls today"
+        first, second = draft.rsplit(" ", 1)[0], draft.split(" ", 1)[1]
+        found = overlap(draft, {"a": first, "b": second})
+        self.assertEqual([(f["text"], f["samples"]) for f in found], [(first, ["a"]), (second, ["b"])])
+        found = overlap(draft, {"a": first, "whole": draft, "copy": draft})
+        self.assertEqual([(f["text"], f["samples"]) for f in found], [(draft, ["copy", "whole"])])
 
     def test_run_at_the_exact_threshold(self):
         sample = {"s": "Copper lanterns swung above seven quiet market stalls yesterday"}
