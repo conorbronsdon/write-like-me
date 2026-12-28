@@ -145,7 +145,7 @@ Compare the draft to the profile:
 python3 scripts/voice_stats.py compare draft.md --profile voice.json
 ```
 
-The script lists each measured feature outside the profile's range, and how many the writer's own samples usually drift on when held out. It exits 1 when the draft drifts on more than that. With fewer than three written samples there is no such baseline, so any drift exits 1.
+The script lists each measured feature outside the profile's range, and how many the writer's own samples usually drift on when held out. It exits 1 when the draft drifts on more than that. One drift is always allowed. With fewer than three written samples there is no such baseline, so any drift exits 1.
 
 Treat the numbers as places to look, never as proof either way. A generic draft can pass and the writer's own work can fail, so don't call a draft on voice because it passed. Read it against the qualitative rules and the absences, and base the verdict on that. Report:
 

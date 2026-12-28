@@ -18,7 +18,7 @@ toward word choice only: its punctuation and breaks are the transcriber's.
 
 compare lists every feature outside its range. A writer's own new piece
 usually has some, so it exits 1 only when the draft drifts on more features
-than the writer's samples usually do when held out. It exits 0 otherwise, and
+than the writer's samples usually do when held out (one is always allowed). It exits 0 otherwise, and
 2 on bad usage or unreadable input. A profile with fewer than three written
 samples has no such baseline, so any drift exits 1. With --before, only new
 or worsened drift exits 1. Both texts share the shorter text's tolerance.

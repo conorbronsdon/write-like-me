@@ -66,7 +66,7 @@ drift: Second person (you/your) per 1,000 words: draft 0.0, profile 24.81 (range
 
 (The example samples total 524 words, so `profile` also marks this profile low confidence.)
 
-`compare` lists every feature outside your range. Your own new pieces usually have some drift, so it exits 1 only when a draft drifts on more features than your samples usually do when held out. With fewer than three written samples, any drift exits 1. Files and piped text must be UTF-8. It's Python 3.9+ with no dependencies. The numbers point to rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
+`compare` lists every feature outside your range. Your own new pieces usually have some drift, so it exits 1 only when a draft drifts on more features than your samples usually do when held out. One drift is always allowed. With fewer than three written samples, any drift exits 1. Files and piped text must be UTF-8. It's Python 3.9+ with no dependencies. The numbers point to rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
 
 When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features, and clearly more than the rest, gets a warning, because it may be a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
 
