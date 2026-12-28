@@ -7,7 +7,7 @@ metadata:
   author: Conor Bronsdon
   repository: https://github.com/conorbronsdon/write-like-me
   tags: writing voice style editing personalization
-  version: "0.2.0"
+  version: "0.3.0"
   agentskills_spec: "1.0"
 ---
 
