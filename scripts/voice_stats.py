@@ -224,8 +224,10 @@ def find_duplicates(samples: dict[str, str], transcripts: set[str]) -> dict[str,
 
 
 def prose(text: str) -> str:
-    """The text as one line, headings included: a copied title is still a copy."""
-    return " ".join(paragraphs(re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", text)))
+    """The text as one line with headings and inline code kept, unlike measure():
+    a copied title is a copy, and one code term must not hide the sentence around it."""
+    text = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", text)
+    return " ".join(paragraphs(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", text)))
 
 
 def overlap(draft: str, samples: dict[str, str], source: str = "") -> list[dict]:
@@ -676,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "overlap":
             draft = read(args.draft)
-            if not measure(draft)["words"]:
+            if not plain_words(prose(draft)):
                 raise ValueError(f"no words in {args.draft}")
             found = overlap(draft, {s: read(s) for s in args.samples},
                             read(args.source) if args.source else "")

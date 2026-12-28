@@ -158,6 +158,13 @@ class Overlap(Cli):
                 self.assertEqual(overlap(draft, {"s": sample})[0]["text"], title)
             self.assertEqual(overlap(draft, {"s": title}, f"# {title}\n"), [])
 
+    def test_inline_code_does_not_hide_a_copied_sentence(self):
+        plain = "Copper lanterns swung above seven quiet market stalls"
+        coded = plain.replace("seven", "`seven`")
+        for draft, sample in ((coded, plain), (plain, coded), (f"`{plain}`", plain)):
+            self.assertEqual([f["words"] for f in overlap(draft, {"s": sample})], [8])
+        self.assertEqual(overlap(f"Run this:\n\n```\n{plain}\n```\n", {"s": plain}), [])
+
     def test_a_run_names_only_samples_that_hold_all_of_it(self):
         draft = "copper lanterns swung above seven quiet market stalls today"
         first, second = draft.rsplit(" ", 1)[0], draft.split(" ", 1)[1]
@@ -179,6 +186,8 @@ class Overlap(Cli):
         self.assertIn(f"copied from {sample}", r.stdout)
         r = self.run_cli("overlap", draft, sample, "--source", draft, "--json")
         self.assertEqual((r.returncode, json.loads(r.stdout)), (0, {"overlaps": []}))
+        title = self.write("t.md", "# " + self.COPIED)
+        self.assertEqual(self.run_cli("overlap", title, sample).returncode, 1)
         self.assertEqual(self.run_cli("overlap", self.write("e.md", ""), sample).returncode, 2)
         self.assertEqual(self.run_cli("overlap", draft, "nope.md").returncode, 2)
 
