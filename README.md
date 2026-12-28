@@ -109,7 +109,7 @@ Only the converted body is measured. Metadata, the original editor JSON
 and paywall markers are excluded. A mismatched key, partial conversion or
 unavailable body stops the comparison. Review such drafts manually before
 comparing a cleaned Markdown file. The script prints JSON using the same measurements as `compare --json`.
-Exit codes are 0 for in range, 1 for measured drift and 2 for input errors.
+Exit codes match `compare`: 1 when the draft drifts on more features than your samples usually do, 0 otherwise and 2 for input errors.
 
 ### Inspect your own edits
 

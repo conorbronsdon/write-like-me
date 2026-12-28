@@ -149,6 +149,14 @@ class UsualDrift(unittest.TestCase):
         self.assertEqual(usual_drifts(self.profile(1, 1, 2, transcripts=4)), 1)
         self.assertIsNone(usual_drifts(self.profile(1, 1, transcripts=4)))
 
+    def test_profile_without_holdout_data_fails_on_any_drift(self):
+        prof = self.profile(1, 1, 1)
+        for sample in prof["samples"].values():
+            del sample["holdout_drifts"]
+        result = compare(EVEN, prof)
+        self.assertEqual((result["usual_drifts"], result["exceeds_usual"]), (None, True))
+        self.assertFalse(compare(PUNCHY, prof)["exceeds_usual"])
+
     def test_only_more_than_usual_exceeds(self):
         n = len(compare(EVEN, self.profile())["drifts"])
         self.assertGreater(n, 1)
@@ -206,6 +214,15 @@ class Registers(unittest.TestCase):
             with mock.patch("voice_stats.holdout", return_value=held):
                 warnings = build_profile(samples)["warnings"]
             self.assertEqual([w.split()[0] for w in warnings], warned, (odd, others))
+
+    def test_written_samples_and_transcripts_are_judged_among_their_own_kind(self):
+        texts = {"0": PUNCHY, "1": PUNCHY_2, "2": PUNCHY_3, "odd": EVEN}
+        held = {"0": [], "1": [], "2": [], "odd": ["x"] * 3}
+        for spoken, warned in ((("0", "1", "2"), 0), (("0", "1"), 0), (("0",), 1), ((), 1), (("odd",), 0),
+                               (("0", "1", "odd"), 1)):
+            with mock.patch("voice_stats.holdout", return_value=held):
+                prof = build_profile(texts, transcripts=set(spoken))
+            self.assertEqual(len(prof["warnings"]), warned, spoken)
 
     def test_two_samples_skip_holdout(self):
         self.assertEqual(build_profile({"a": PUNCHY, "b": EVEN})["warnings"], [])

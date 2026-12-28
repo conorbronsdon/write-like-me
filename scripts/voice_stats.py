@@ -314,7 +314,12 @@ def build_profile(samples: dict[str, str], register: str | None = None,
     held = holdout(samples, per, transcripts)
     warnings = []
     for name, feats in held.items():
-        typical = statistics.median(len(f) for other, f in held.items() if other != name)
+        # Transcripts are held out on word features only, so compare like with like.
+        peers = [len(f) for other, f in held.items()
+                 if other != name and (other in transcripts) == (name in transcripts)]
+        if len(peers) < 2:
+            continue
+        typical = statistics.median(peers)
         if len(feats) > typical + REGISTER_MARGIN and per[name]["words"] >= REGISTER_MIN_WORDS:
             warnings.append(f"{name} drifts from the other samples on {len(feats)} features "
                             f"({', '.join(feats)}), against a typical {typical:g} for the rest; "
@@ -410,9 +415,10 @@ def compare(draft: str, profile: dict) -> dict:
 def usual_drifts(profile: dict) -> int | None:
     """How many features the writer's own samples typically drift on when held out.
 
-    One is always allowed. None means too few written samples to tell."""
+    One is always allowed. None means too few written samples to tell, or a
+    profile from a version that didn't hold samples out."""
     counts = [len(s["holdout_drifts"]) for s in profile.get("samples", {}).values()
-              if not s.get("transcript")]
+              if "holdout_drifts" in s and not s.get("transcript")]
     return max(1, math.ceil(statistics.median(counts))) if len(counts) >= 3 else None
 
 
