@@ -449,14 +449,34 @@ def learn(pairs: list[tuple[str, str]], register: str, history: str | None = Non
             "duplicates": len(observations) - added, "proposals": proposals}
 
 
+def utf8_output() -> None:
+    """Print UTF-8 whatever the locale. A redirected stream on Windows defaults to
+    the ANSI code page, which can't encode the arrow in an edit report."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
+
 def read(path: str) -> str:
-    if path == "-":
-        return sys.stdin.read()
-    with open(path, encoding="utf-8") as fh:
-        return fh.read()
+    try:
+        if path == "-":
+            # Decode the bytes: text stdin would follow the locale and misread curly
+            # quotes and dashes, which changes the measurements without an error.
+            text = sys.stdin.buffer.read().decode("utf-8")
+        else:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+    except UnicodeDecodeError:
+        text = None
+    # UTF-16 without a byte order mark decodes as UTF-8 with a NUL beside each letter.
+    if text is None or "\0" in text:
+        name = "piped text" if path == "-" else path
+        raise ValueError(f"{name} is not UTF-8; save or convert it as UTF-8 first")
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("profile", help="measure samples and write a profile")

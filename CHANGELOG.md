@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Move the skill version to `metadata.version`, where the Agent Skills spec puts it.
+- Fix `compare --before` on Windows: a redirected report failed on the arrow between values and exited 2. Reports now print as UTF-8 on every platform.
+- Fix drafts piped to `compare -` on Windows: curly apostrophes and em dashes were decoded with the system code page and left out of the measurements. Text that isn't UTF-8 is refused with a clear message.
+
 ## 0.2.0 (2026-12-13)
 
 - Check a Substack export against a local voice profile and document how to select a newsletter profile.

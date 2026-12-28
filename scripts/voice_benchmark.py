@@ -9,7 +9,7 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
-from voice_stats import build_profile, compare, measure, review_edit
+from voice_stats import build_profile, compare, measure, review_edit, utf8_output
 
 ARMS = {"recognize_generic": ("original", "generic"),
         "recognize_personalized": ("original", "personalized"),
@@ -166,6 +166,7 @@ def score(key, files):
 
 
 def main():
+    utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     b = commands.add_parser("build")
