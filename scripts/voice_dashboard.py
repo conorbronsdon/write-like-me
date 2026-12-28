@@ -8,7 +8,8 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from voice_stats import FEATURES, MIN_WORDS, comparison_ranges, measure, review_measurements
+from voice_stats import (FEATURES, MIN_WORDS, comparison_ranges, measure, review_measurements,
+                         utf8_output)
 
 
 # Display labels and units for the same features as compare. No additional scores.
@@ -125,6 +126,7 @@ def render(profile: dict, draft: str, before: str | None = None) -> str:
 
 
 def main():
+    utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("draft", type=Path)
     parser.add_argument("--profile", type=Path, required=True)

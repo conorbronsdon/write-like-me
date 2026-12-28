@@ -1,3 +1,5 @@
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -31,7 +33,7 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(len(load(self.key)), 12)
         answers = []
         for token, packet in load(self.key).items():
-            html = (self.out / (token + ".html")).read_text()
+            html = (self.out / (token + ".html")).read_text(encoding="utf-8")
             for value in ("secret_model", "second_model", "03-tools.md", "personalized.md"):
                 self.assertNotIn(value, html)
             side = next(s for s in "AB" if packet["trials"][0][s] == "personalized") if (
@@ -68,6 +70,17 @@ class Benchmark(unittest.TestCase):
             save(answer, {"packet": t, "answers": a})
             with self.assertRaises(ValueError):
                 score(self.key, [answer])
+
+    def test_score_prints_reader_comments_under_an_ansi_code_page(self):
+        build(self.manifest, self.out, 1)
+        token = next(iter(load(self.key)))
+        answer = self.folder / "answer.json"
+        save(answer, {"packet": token, "answers": [{"choice": "A", "reason": "rhythm \u2192 mine"}]})
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        r = subprocess.run([sys.executable, ROOT / "scripts/voice_benchmark.py", "score", self.key, answer],
+                           capture_output=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("rhythm \u2192 mine", r.stdout.decode("utf-8"))
 
     def test_overlap_and_escaping(self):
         spec = load(self.manifest)

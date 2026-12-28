@@ -276,7 +276,7 @@ class ExportStyle(unittest.TestCase):
         self.assertEqual(style["genre"], "newsletter")
 
     def test_unfilled_template_summary_is_skipped(self):
-        with open(os.path.join(ROOT, "templates", "voice.md")) as fh:
+        with open(os.path.join(ROOT, "templates", "voice.md"), encoding="utf-8") as fh:
             style = export_style(build_profile({"a": NO_DASH}), fh.read())["style"]
         self.assertNotIn("register", style)
         self.assertEqual(style["mechanics"], {"quotes": "straight"})
@@ -299,7 +299,7 @@ class ExportStyle(unittest.TestCase):
         self.assertIn("quotes", res["notes"][0])
 
     def test_output_matches_avoid_ai_writing_shape(self):
-        with open(STYLE_EXAMPLE) as fh:
+        with open(STYLE_EXAMPLE, encoding="utf-8") as fh:
             example = json.load(fh)
         md = voice_md(never="- Em dashes, semicolons and colons. Evidence: writer said.")
         style = export_style(build_profile({"a": NO_DASH}, "newsletter"), md)["style"]
@@ -321,21 +321,21 @@ class ExportStyle(unittest.TestCase):
 class CLI(unittest.TestCase):
     def run_cli(self, *args):
         return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "voice_stats.py"), *args],
-                              capture_output=True, text=True)
+                              capture_output=True, encoding="utf-8")
 
     def test_published_review_example(self):
         from pathlib import Path
         from voice_stats import review_edit
         root = Path(ROOT) / "examples"
-        samples = {p.name: p.read_text() for p in (root / "samples").glob("*.md")}
+        samples = {p.name: p.read_text(encoding="utf-8") for p in (root / "samples").glob("*.md")}
         profile = build_profile(samples)
-        result = review_edit(samples["03-tools.md"], (root / "tools-edited.md").read_text(), profile)
+        result = review_edit(samples["03-tools.md"], (root / "tools-edited.md").read_text(encoding="utf-8"), profile)
         changes = {item["feature"]: item for item in result["changes"]}
         self.assertEqual(set(changes), {"sentence_mean", "paragraph_mean", "contraction_per_1k"})
         self.assertTrue(all(item["status"] == "introduced" for item in changes.values()))
         self.assertEqual(changes["sentence_mean"]["before"], 7.95)
         self.assertEqual(changes["sentence_mean"]["after"], 16.27)
-        style = export_style(profile, (root / "voice.md").read_text())["style"]
+        style = export_style(profile, (root / "voice.md").read_text(encoding="utf-8"))["style"]
         self.assertEqual(len(style["register"]), 5)
         self.assertNotIn("never", style["mechanics"].values())
 
@@ -343,9 +343,9 @@ class CLI(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as folder:
             original, edited, profile = [Path(folder) / f for f in ("a", "b", "profile")]
-            original.write_text(PUNCHY)
-            edited.write_text(EVEN)
-            profile.write_text(json.dumps(build_profile({"a": PUNCHY})))
+            original.write_text(PUNCHY, encoding="utf-8")
+            edited.write_text(EVEN, encoding="utf-8")
+            profile.write_text(json.dumps(build_profile({"a": PUNCHY})), encoding="utf-8")
 
             def review(a, b, *extra):
                 return self.run_cli("compare", b, "--profile", profile, "--before", a, *extra)
@@ -360,9 +360,9 @@ class CLI(unittest.TestCase):
             same = review(edited, edited)
             self.assertEqual(same.returncode, 0)
             self.assertIn("unchanged:", same.stdout)
-            original.write_text("A short draft.")
+            original.write_text("A short draft.", encoding="utf-8")
             self.assertIn("noisy", review(original, edited).stdout)
-            original.write_text("")
+            original.write_text("", encoding="utf-8")
             self.assertEqual(review(original, edited).returncode, 2)
 
     def test_review_distance_and_shared_tolerance(self):
@@ -382,17 +382,17 @@ class CLI(unittest.TestCase):
             paths = []
             for i, text in enumerate([PUNCHY, PUNCHY, PUNCHY]):
                 p = os.path.join(d, f"s{i}.md")
-                with open(p, "w") as fh:
+                with open(p, "w", encoding="utf-8") as fh:
                     fh.write(text)
                 paths.append(p)
             prof = os.path.join(d, "voice.json")
             r = self.run_cli("profile", *paths, "--out", prof)
             self.assertEqual(r.returncode, 0, r.stderr)
-            with open(prof) as fh:
+            with open(prof, encoding="utf-8") as fh:
                 self.assertEqual(json.load(fh)["version"], 2)
             self.assertEqual(self.run_cli("compare", paths[0], "--profile", prof).returncode, 0)
             even = os.path.join(d, "even.md")
-            with open(even, "w") as fh:
+            with open(even, "w", encoding="utf-8") as fh:
                 fh.write(EVEN)
             r = self.run_cli("compare", even, "--profile", prof)
             self.assertEqual(r.returncode, 1)
@@ -402,7 +402,7 @@ class CLI(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             a, b = os.path.join(d, "ai.md"), os.path.join(d, "sent.md")
             for p, text in ((a, AI_DRAFT), (b, SENT)):
-                with open(p, "w") as fh:
+                with open(p, "w", encoding="utf-8") as fh:
                     fh.write(text)
             r = self.run_cli("diff", a, b)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -410,15 +410,15 @@ class CLI(unittest.TestCase):
             self.assertIn("leverage", r.stdout)
             self.assertEqual(self.run_cli("diff", a).returncode, 2)
             empty = os.path.join(d, "empty.md")
-            open(empty, "w").close()
+            open(empty, "w", encoding="utf-8").close()
             self.assertEqual(self.run_cli("diff", a, empty).returncode, 2)
 
     def test_empty_draft_is_2(self):
         with tempfile.TemporaryDirectory() as d:
             prof, empty = os.path.join(d, "v.json"), os.path.join(d, "e.md")
-            with open(prof, "w") as fh:
+            with open(prof, "w", encoding="utf-8") as fh:
                 json.dump(build_profile({"a": PUNCHY}), fh)
-            open(empty, "w").close()
+            open(empty, "w", encoding="utf-8").close()
             r = self.run_cli("compare", empty, "--profile", prof)
             self.assertEqual(r.returncode, 2)
             self.assertIn("no words", r.stderr)
@@ -428,7 +428,7 @@ class CLI(unittest.TestCase):
             paths = []
             for i, text in enumerate([PUNCHY, PUNCHY, PUNCHY, EVEN]):
                 p = os.path.join(d, f"s{i}.md")
-                with open(p, "w") as fh:
+                with open(p, "w", encoding="utf-8") as fh:
                     fh.write(text)
                 paths.append(p)
             r = self.run_cli("profile", *paths, "--out", os.path.join(d, "v.json"))
@@ -441,29 +441,61 @@ class CLI(unittest.TestCase):
             paths = []
             for i in range(3):
                 p = os.path.join(d, f"s{i}.md")
-                with open(p, "w") as fh:
+                with open(p, "w", encoding="utf-8") as fh:
                     fh.write(NO_DASH)
                 paths.append(p)
             prof = os.path.join(d, "voice.json")
             self.assertEqual(self.run_cli("profile", *paths, "--out", prof).returncode, 0)
             # The .md beside voice.json is read by default.
-            with open(os.path.join(d, "voice.md"), "w") as fh:
+            with open(os.path.join(d, "voice.md"), "w", encoding="utf-8") as fh:
                 fh.write(voice_md(never="- Em dashes. Evidence: writer said.",
                                   probably="- Semicolons. Evidence: 0 of 3 samples."))
             out = os.path.join(d, "style.json")
             r = self.run_cli("export-style", prof, "--out", out)
             self.assertEqual(r.returncode, 0, r.stderr)
-            with open(out) as fh:
+            with open(out, encoding="utf-8") as fh:
                 style = json.load(fh)
             self.assertEqual(style["mechanics"], {"emDash": "never", "quotes": "straight"})
             self.assertEqual(len(style["register"]), 5)
             empty_md = os.path.join(d, "empty.md")
-            open(empty_md, "w").close()
+            open(empty_md, "w", encoding="utf-8").close()
             r = self.run_cli("export-style", prof, "--md", empty_md)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(json.loads(r.stdout)["mechanics"], {"quotes": "straight"})
             self.assertEqual(self.run_cli("export-style", empty_md).returncode, 2)
             self.assertEqual(self.run_cli("export-style", "nope.json").returncode, 2)
+
+    def run_ansi(self, script, *args, **kw):
+        """Run with the stream encoding a redirected Windows shell uses."""
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", script), *args],
+                              capture_output=True, env=env, **kw)
+
+    def test_edit_report_prints_under_an_ansi_code_page(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b, prof = (os.path.join(d, n) for n in ("a.md", "b.md", "voice.json"))
+            for path, text in ((a, PUNCHY), (b, EVEN), (prof, json.dumps(build_profile({"a": PUNCHY})))):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            r = self.run_ansi("voice_stats.py", "compare", b, "--before", a, "--profile", prof)
+            self.assertEqual(r.returncode, 1, r.stderr)
+            self.assertIn("\u2192", r.stdout.decode("utf-8"))
+
+    def test_piped_draft_measures_like_the_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            draft, prof = os.path.join(d, "a.md"), os.path.join(d, "voice.json")
+            text = "She\u2019d gone \u2014 “early,” he said. " * 40
+            for path, body in ((draft, text), (prof, json.dumps(build_profile({"a": EVEN})))):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(body)
+            args = ("--profile", prof, "--json")
+            piped = self.run_ansi("voice_stats.py", "compare", "-", *args, input=text.encode("utf-8"))
+            saved = self.run_ansi("voice_stats.py", "compare", draft, *args)
+            report = json.loads(saved.stdout.decode("utf-8"))
+            self.assertEqual(json.loads(piped.stdout.decode("utf-8")), report)
+            # 40 dashes, 40 contractions, 5 words a sentence.
+            self.assertEqual(report["draft"]["em_dash_per_1k"], 200.0)
+            self.assertEqual(report["draft"]["contraction_per_1k"], 200.0)
 
     def test_missing_file_is_2(self):
         self.assertEqual(self.run_cli("compare", "nope.md", "--profile", "nope.json").returncode, 2)

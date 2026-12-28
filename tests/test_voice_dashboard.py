@@ -56,18 +56,18 @@ class VoiceDashboard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             tmp = Path(folder)
             samples = ROOT / "examples/samples"
-            profile = build_profile({s.name: s.read_text() for s in samples.glob("0[12]*.md")})
-            (tmp / "voice.json").write_text(json.dumps(profile))
+            profile = build_profile({s.name: s.read_text(encoding="utf-8") for s in samples.glob("0[12]*.md")})
+            (tmp / "voice.json").write_text(json.dumps(profile), encoding="utf-8")
             args = [ROOT / "examples/benchmark/personalized.md", "--before",
                     ROOT / "examples/tools-edited.md", "--profile", "voice.json"]
 
             def run(*cmd):
-                return subprocess.run([sys.executable, *cmd], cwd=tmp, capture_output=True, text=True)
+                return subprocess.run([sys.executable, *cmd], cwd=tmp, capture_output=True, encoding="utf-8")
 
             dashboard = ROOT / "scripts/voice_dashboard.py"
             result = run(dashboard, *args, "--out", "report.html")
             self.assertEqual(result.returncode, 0, result.stderr)
-            report = (tmp / "report.html").read_text()
+            report = (tmp / "report.html").read_text(encoding="utf-8")
             self.assertIn("5.59 to 78.43", report)
             self.assertEqual(report.count('class="metric outside"'), 4)
             self.assertEqual(run(dashboard, *args, "--out", "report.html").returncode, 2)

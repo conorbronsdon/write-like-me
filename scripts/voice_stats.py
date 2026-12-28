@@ -449,14 +449,25 @@ def learn(pairs: list[tuple[str, str]], register: str, history: str | None = Non
             "duplicates": len(observations) - added, "proposals": proposals}
 
 
+def utf8_output() -> None:
+    """Print UTF-8 whatever the locale. A redirected stream on Windows defaults to
+    the ANSI code page, which can't encode the arrow in an edit report."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
+
 def read(path: str) -> str:
     if path == "-":
-        return sys.stdin.read()
+        # Decode the bytes: text stdin would follow the locale and misread curly
+        # quotes and dashes, which changes the measurements without an error.
+        return sys.stdin.buffer.read().decode("utf-8")
     with open(path, encoding="utf-8") as fh:
         return fh.read()
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("profile", help="measure samples and write a profile")
