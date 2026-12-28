@@ -500,15 +500,16 @@ class CLI(unittest.TestCase):
     def test_other_encodings_are_refused_by_name(self):
         with tempfile.TemporaryDirectory() as d:
             old, prof = os.path.join(d, "old.md"), os.path.join(d, "voice.json")
-            blob = "She\u2019d gone.".encode("cp1252")
-            with open(old, "wb") as fh:
-                fh.write(blob)
             with open(prof, "w", encoding="utf-8") as fh:
                 json.dump(build_profile({"a": EVEN}), fh)
-            for source, name in (("-", b"piped text"), (old, b"old.md")):
-                r = self.run_ansi("voice_stats.py", "compare", source, "--profile", prof, input=blob)
-                self.assertEqual(r.returncode, 2)
-                self.assertIn(name + b" is not UTF-8", r.stderr)
+            for blob in ("She\u2019d gone.".encode("cp1252"), "Hello world.".encode("utf-16-le"),
+                         "Hello world.".encode("utf-16")):
+                with open(old, "wb") as fh:
+                    fh.write(blob)
+                for source, name in (("-", b"piped text"), (old, b"old.md")):
+                    r = self.run_ansi("voice_stats.py", "compare", source, "--profile", prof, input=blob)
+                    self.assertEqual(r.returncode, 2)
+                    self.assertIn(name + b" is not UTF-8", r.stderr)
 
     def test_missing_file_is_2(self):
         self.assertEqual(self.run_cli("compare", "nope.md", "--profile", "nope.json").returncode, 2)

@@ -462,12 +462,17 @@ def read(path: str) -> str:
         if path == "-":
             # Decode the bytes: text stdin would follow the locale and misread curly
             # quotes and dashes, which changes the measurements without an error.
-            return sys.stdin.buffer.read().decode("utf-8")
-        with open(path, encoding="utf-8") as fh:
-            return fh.read()
+            text = sys.stdin.buffer.read().decode("utf-8")
+        else:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
     except UnicodeDecodeError:
+        text = None
+    # UTF-16 without a byte order mark decodes as UTF-8 with a NUL beside each letter.
+    if text is None or "\0" in text:
         name = "piped text" if path == "-" else path
-        raise ValueError(f"{name} is not UTF-8; save or convert it as UTF-8 first") from None
+        raise ValueError(f"{name} is not UTF-8; save or convert it as UTF-8 first")
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:
