@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The blind benchmark can compare the skill with a strong plain prompt given the same samples, judged by a pass mark fixed before any votes.
 - `edit` keeps the strength of every claim and adds no promise, guarantee or personal history the original doesn't have.
 - `compare --before` says when a transcript-only profile left rhythm and punctuation unchecked, and `--json` lists the unmeasured features.
 - Move the skill version to `metadata.version`, where the Agent Skills spec puts it.

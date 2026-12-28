@@ -15,7 +15,7 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 - `examples/samples/`: three short invented samples in one voice, and `examples/off-voice-draft.md`, a generic draft that must drift. The CLI test depends on both; keep them in sync.
 - `.claude-plugin/plugin.json`: Claude Code plugin manifest. Its `version` must match `metadata.version` in the `SKILL.md` frontmatter (the Agent Skills spec has no top-level `version`).
 
-- `scripts/voice_benchmark.py` and `scripts/ballot.html` implement the offline reader study. Keep answer keys and measurements out of reader packets. Run `tests/test_benchmark.py` via discovery.
+- `scripts/voice_benchmark.py` and `scripts/ballot.html` implement the offline reader study. Keep answer keys and measurements out of reader packets. `pass_mark` is copied into the key at build; never read it from the manifest when scoring. Run `tests/test_benchmark.py` via discovery.
 
 - `scripts/voice_dashboard.py` renders `scripts/dashboard.html` from shared measurement ranges. Keep draft text and source paths out of reports. See `tests/test_voice_dashboard.py`.
 

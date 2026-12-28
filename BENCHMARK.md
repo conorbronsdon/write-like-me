@@ -17,6 +17,7 @@ The output directory must be new. Open an HTML file to see the reading experienc
 | Recognition, generic | Original and generic edit | Original correctly identified |
 | Recognition, personalized | Original and personalized edit | Original correctly identified |
 | Voice preference | Generic and personalized edits | Personalized edit chosen |
+| Voice preference against a plain prompt (optional) | Prompted and personalized edits | Personalized edit chosen, with a pass or fail |
 
 Randomly assign **one HTML file per reader**, without showing the directory listing, filenames of source texts, key or measurements. The HTML contains the actual writing. Only share material you have permission to share. Keep responses and identifying comments private. Collect returned files in a separate folder, then run
 
@@ -33,7 +34,28 @@ Keep the original key. Rebuilding randomizes packet IDs, case order and left/rig
 3. Add every model under each case's `models` with paths for `generic` and `personalized`. Use unique case IDs. The tool detects exact normalized overlaps, not partial quotation or training contamination. If outputs are identical the builder stops. Record such ties separately and disclose exclusions. Never regenerate just one condition until it wins.
 4. Review both candidates for changed facts, certainty and attribution. Run Avoid AI Writing's `node detector/validate.js --residual-policy warn ORIGINAL CANDIDATE` from that project with absolute file paths. Record errors separately. A voice preference cannot excuse an invented fact.
 5. Set `--readers 5` to prepare five packets per comparison per model, or choose another number in advance. Two models at that setting need 30 distinct readers. Allocate packets randomly across comparable readers. Keep humans and model judges in separate studies. Decide how to handle prior familiarity and missing responses before collecting answers.
-6. Report all three comparisons by model with their denominators, uncertainty counts and comments. Compare recognition rates against 50% chance and each other, alongside direct preference. A lower recognition rate alone does not establish quality. Votes across pieces by the same reader are correlated. These descriptive totals give no statistical significance or evidence of generalization by themselves.
+6. Report every comparison by model with their denominators, uncertainty counts and comments. Compare recognition rates against 50% chance and each other, alongside direct preference. A lower recognition rate alone does not establish quality. Votes across pieces by the same reader are correlated. These descriptive totals give no statistical significance or evidence of generalization by themselves.
+
+## Test against a strong plain prompt
+
+Beating a generic edit is a low bar. A model given your raw samples and a good prompt may already sound like you. This comparison asks whether the profile adds anything to that, so include it before claiming the skill helps.
+
+1. For each case and model, start a fresh session **without** the skill or the profile. Give it the full text of the same samples the profile was built from, the same original and the same facts and brief. Use this prompt:
+
+   > Here are pieces I wrote. Study how I write: how I open and close, sentence rhythm, word choice, punctuation, how certain I sound, and what I never do. Then rewrite the draft below so it reads as if I wrote it. Keep every fact, name, number, quote and caveat. Don't add claims, promises or stories, and don't reuse sentences from my samples. Reply with only the rewrite.
+
+2. Save the result and add its path as `prompted` beside `generic` and `personalized`. Every case and model needs one, or none do. Give both conditions the same number of attempts. For a drafting study, replace "rewrite the draft" with the shared outline.
+3. Set the pass mark in the manifest before you build:
+
+   ```json
+   "pass_mark": {"share": 0.6, "min_decisive": 20}
+   ```
+
+   `share` is the fraction of decisive votes the personalized edit needs, above 0.5. `min_decisive` is how many decisive votes you need before the result counts. The numbers above show the format; choose your own. `build` refuses a minimum that the readers and cases can't reach, and copies the mark into the private key, so later manifest edits don't change the result.
+
+With this comparison there are four packets per model per reader slot, so two models at `--readers 5` need 40 distinct readers.
+
+`score` adds `passed` to this comparison for each model: `true`, `false`, or `null` when there are too few decisive votes. `null` is not a pass. Publish a fail as plainly as a pass. The mark is a decision rule and does not show statistical significance.
 
 ## What the example showed
 

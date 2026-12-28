@@ -57,6 +57,78 @@ class Benchmark(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             build(self.manifest, self.out, 1)
 
+    def add_prompted(self, mark, models=("secret_model", "second_model")):
+        prompted = self.folder / "prompted.md"
+        prompted.write_text("I keep three tools on my desk and I'd fight you for two of them.", encoding="utf-8")
+        spec = load(self.manifest)
+        variants = spec["cases"][0]["models"]
+        spec["cases"][0]["models"] = {m: {**v, **({"prompted": str(prompted)} if m in models else {})}
+                                      for m, v in variants.items()}
+        if mark is not None:
+            spec["pass_mark"] = mark
+        save(self.manifest, spec)
+
+    def vote(self, choices):
+        """Return one ballot per choice from secret_model's prompt comparison."""
+        packets = [(t, p) for t, p in load(self.key).items()
+                   if p["arm"] == "preference_vs_prompt" and p["model"] == "secret_model"]
+        files = []
+        for (token, packet), choice in zip(packets, choices):
+            side = next((s for s in "AB" if packet["trials"][0][s] == choice), "unsure")
+            files.append(self.folder / (token + ".json"))
+            save(files[-1], {"packet": token, "answers": [{"choice": side}]})
+        return next(r for r in score(self.key, files)["results"]
+                    if (r["model"], r["arm"]) == ("secret_model", "preference_vs_prompt"))
+
+    def test_prompt_comparison_is_judged_by_the_mark_set_at_build(self):
+        self.add_prompted({"share": 0.6, "min_decisive": 5})
+        build(self.manifest, self.out, 6)
+        self.assertEqual(len(load(self.key)), 48)
+        for token, packet in load(self.key).items():
+            html = (self.out / (token + ".html")).read_text(encoding="utf-8")
+            self.assertNotIn("prompted", html)
+            self.assertEqual("sounds more like the reference writer" in html,
+                             packet["arm"].startswith("preference"))
+        # Loosening the manifest after the build changes nothing.
+        self.add_prompted({"share": 0.51, "min_decisive": 1})
+        row = self.vote(["personalized"] * 3 + ["prompted"] * 2)
+        self.assertEqual((row["personalized_preference"], row["passed"]), (0.6, True))
+        self.assertEqual(row["pass_mark"], {"share": 0.6, "min_decisive": 5})
+        row = self.vote(["personalized"] * 3 + ["prompted"] * 3)
+        self.assertEqual((row["personalized_preference"], row["passed"]), (0.5, False))
+        row = self.vote(["personalized"] * 4 + ["unsure"] * 2)
+        self.assertEqual((row["decisive"], row["personalized_preference"], row["passed"]), (4, 1, None))
+
+    def test_pass_mark_is_not_rounded_up(self):
+        self.add_prompted({"share": 0.66667, "min_decisive": 3})
+        build(self.manifest, self.out, 3)
+        row = self.vote(["personalized"] * 2 + ["prompted"])
+        self.assertEqual((row["personalized_preference"], row["passed"]), (0.6667, False))
+
+    def test_other_comparisons_carry_no_verdict(self):
+        build(self.manifest, self.out, 1)
+        rows = score(self.key, [])["results"]
+        self.assertEqual({r["arm"] for r in rows},
+                         {"recognize_generic", "recognize_personalized", "preference"})
+        self.assertFalse(any("passed" in r for r in rows))
+
+    def test_bad_pass_marks_are_refused_before_anything_is_written(self):
+        good = {"share": 0.6, "min_decisive": 1}
+        original = self.manifest.read_text(encoding="utf-8")
+        for mark in (None, {}, {"share": 0.6}, {**good, "share": 0.5}, {**good, "share": 1.1},
+                     {**good, "share": True}, {**good, "share": "0.6"}, {**good, "min_decisive": 0},
+                     {**good, "min_decisive": 1.5}, {**good, "min_decisive": 2}):
+            self.manifest.write_text(original, encoding="utf-8")
+            self.add_prompted(mark)
+            with self.assertRaises(ValueError, msg=str(mark)):
+                build(self.manifest, self.out, 1)
+            self.assertFalse(self.out.exists())
+        for mark, models in ((good, ()), (good, ("secret_model",))):
+            self.manifest.write_text(original, encoding="utf-8")
+            self.add_prompted(mark, models)
+            with self.assertRaises(ValueError):
+                build(self.manifest, self.out, 1)
+
     def test_recognition_and_incomplete_returns(self):
         build(self.manifest, self.out, 1)
         token, packet = next(iter(load(self.key).items()))
