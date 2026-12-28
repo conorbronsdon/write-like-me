@@ -8,7 +8,7 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from voice_stats import (FEATURES, MIN_WORDS, comparison_ranges, measure, review_measurements,
+from voice_stats import (MIN_WORDS, comparison_ranges, measure, measured_features, review_measurements,
                          utf8_output)
 
 
@@ -59,7 +59,7 @@ def render(profile: dict, draft: str, before: str | None = None) -> str:
     pooled = profile["pooled"]
     if not isinstance(pooled["words"], int) or pooled["words"] < 1:
         raise ValueError("empty profile")
-    for key in FEATURES:
+    for key in measured_features(profile):
         lo, hi = profile["ranges"][key]
         if not all(type(x) in (int, float) and math.isfinite(x) and x >= 0
                    for x in (lo, hi, pooled[key])) or lo > hi:
@@ -77,8 +77,12 @@ def render(profile: dict, draft: str, before: str | None = None) -> str:
         notes.append("Some samples may belong to another register. Review the calibration warnings.")
     if n < MIN_WORDS:
         notes.append(f"Measurements below {MIN_WORDS} words can vary sharply.")
+    if profile.get("unmeasured"):
+        notes.append("Built from transcripts, so rhythm and punctuation are not measured.")
     rows, warnings = [], []
     for key, (label, unit) in LABELS.items():
+        if key not in limits:
+            continue
         lo, hi = limits[key]
         current = new[key]
         prior = old[key] if old else None

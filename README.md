@@ -70,6 +70,26 @@ drift: Second person (you/your) per 1,000 words: draft 0.0, profile 24.81 (range
 
 When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features gets a warning, because it's probably a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
 
+### Keep old posts out of new drafts
+
+A profile quotes your writing, so a model can lift a line or a story from an old post into a new one. `overlap` lists any run of eight or more words a draft shares with your samples. Pass your brief as `--source` to allow wording you supplied.
+
+```bash
+python3 scripts/voice_stats.py overlap draft.md samples/*.md --source brief.md
+```
+
+It exits 1 when it finds a run, 0 when it finds none and 2 on bad input. It matches wording only. A fact retold in new words needs a read, which the skill also does.
+
+### Voice notes and transcripts
+
+Pass dictated or transcribed samples with `--transcript`. They count toward contractions and first and second person. Punctuation, sentence length and paragraphs come from your written samples, because a transcript's are the transcriber's.
+
+```bash
+python3 scripts/voice_stats.py profile essays/*.md --transcript talk.md --out voice.json
+```
+
+`profile` also leaves out a sample that mostly repeats another, such as the web copy of a newsletter, so copies don't raise the confidence label. A heavily reworded copy isn't caught, so leave those out yourself. Strip shared footers from very short posts, or two different posts can look like copies.
+
 ### Check a Substack draft locally
 
 With [substack-mcp](https://github.com/conorbronsdon/substack-mcp) configured
