@@ -131,7 +131,7 @@ The judge's reason is the useful part. "The second one hedges, and the reference
 3. Apply the confirmed absences as hard rules. Avoid the provisional ones too, unless the task clearly calls for one; if you use one, say so.
 4. In `edit` mode, keep every fact, number, name, link, quote, and caveat. Change how it is said, not what is said. If a sentence can't move into the voice without changing its meaning, leave it and say so.
 5. Look for sample content that slipped in. With the script, run `python3 scripts/voice_stats.py overlap draft.md samples/*.md --source brief.md`. The source is the person's brief, or the original in `edit` mode, and wording found there is allowed. If you only have the profile, pass `voice.md` in place of the samples. It lists runs of eight or more shared words and exits 1. Rewrite each one, unless it is a standing sign-off or the person asked for it. The script can't see a borrowed fact in new words, so also check that every fact, name and story in the draft came from this request.
-6. Run `check` on your own output before returning it. Fix what drifts, at most twice. If something still drifts after two revisions, return the draft anyway and list what is still off and why; a third pass usually trades one drift for another.
+6. Run `check` on your own output before returning it. Fix what drifts, at most twice. If something still drifts after two revisions, return the draft anyway and list what is still off and why; a third pass usually trades one drift for another. If you revised, repeat step 5 on the final text.
 
 Don't overdo it. Using every signature move in one paragraph is a parody of the writer. Use their habits at the rate the samples show.
 
