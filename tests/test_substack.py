@@ -39,6 +39,16 @@ class Substack(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout), json.loads(plain.stdout))
             self.assertNotIn(b"private source", result.stdout + result.stderr)
 
+    def test_usual_variation_passes_like_compare(self):
+        profile = json.loads(self.profile.read_text(encoding="utf-8"))
+        for usual, code in ((9, 0), (0, 1)):
+            for sample in profile["samples"].values():
+                sample["holdout_drifts"] = ["x"] * usual
+            self.profile.write_text(json.dumps(profile), encoding="utf-8")
+            result = self.run_check(json.dumps(BUNDLE).encode())
+            self.assertGreater(len(json.loads(result.stdout)["drifts"]), 1)
+            self.assertEqual(result.returncode, code)
+
     def test_invalid_profile_and_empty_prose(self):
         self.profile.write_text("{}", encoding="utf-8")
         result = self.run_check(json.dumps(BUNDLE).encode())

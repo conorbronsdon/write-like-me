@@ -11,13 +11,16 @@ Usage:
 
 profile stores per-sample measurements, the pooled value, and a range for
 each feature. It also holds each sample out in turn and compares it to a
-profile built from the others: a sample that drifts on several features is
-probably a different register and is reported as a warning. A sample that
+profile built from the others: a sample that drifts far more than the rest
+may be a different register and is reported as a warning. A sample that
 mostly repeats another is left out and reported. A --transcript counts
 toward word choice only: its punctuation and breaks are the transcriber's.
 
-compare exits 1 when any feature falls outside its range, 0 when all are
-inside, and 2 on bad usage or unreadable input. With --before, only new
+compare lists every feature outside its range. A writer's own new piece
+usually has some, so it exits 1 only when the draft drifts on more features
+than the writer's samples usually do when held out. It exits 0 otherwise, and
+2 on bad usage or unreadable input. A profile with fewer than three written
+samples has no such baseline, so any drift exits 1. With --before, only new
 or worsened drift exits 1. Both texts share the shorter text's tolerance.
 Crossing the whole range in either direction adds an overcorrection warning,
 even when the final value is closer to the range.
@@ -39,6 +42,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -69,9 +73,11 @@ SURFACE_FEATURES = [k for k in FEATURES if k not in WORD_FEATURES]
 ABS_SLACK = 1.5
 REL_SLACK = 0.25
 MIN_WORDS = 150
-# A held-out sample drifting on this many features is likely another register.
+# A held-out sample may be another register when it drifts on over this many more
+# features than the typical other sample, so on three at least. With few samples
+# every piece drifts, so a plain count warns about one writer in one register.
 # Samples shorter than REGISTER_MIN_WORDS are too noisy to warn about.
-REGISTER_DRIFTS = 3
+REGISTER_MARGIN = 2
 REGISTER_MIN_WORDS = 2 * MIN_WORDS
 # A change smaller than this, in one edit pair, is noise (deleting one word).
 DIFF_MIN_RATE = ABS_SLACK
@@ -306,11 +312,19 @@ def build_profile(samples: dict[str, str], register: str | None = None,
     per = {name: measure(text) for name, text in samples.items()}
     stats = pool(samples, per, transcripts)
     held = holdout(samples, per, transcripts)
-    warnings = [f"{name} drifts from the other samples on {len(feats)} features "
-                f"({', '.join(feats)}); it may be a different register. Profile it "
-                f"separately, or drop it from this profile."
-                for name, feats in held.items()
-                if len(feats) >= REGISTER_DRIFTS and per[name]["words"] >= REGISTER_MIN_WORDS]
+    warnings = []
+    for name, feats in held.items():
+        # Transcripts are held out on word features only, so compare like with like.
+        peers = [len(f) for other, f in held.items()
+                 if other != name and (other in transcripts) == (name in transcripts)]
+        if len(peers) < 2:
+            continue
+        typical = statistics.median(peers)
+        if len(feats) > typical + REGISTER_MARGIN and per[name]["words"] >= REGISTER_MIN_WORDS:
+            warnings.append(f"{name} drifts from the other samples on {len(feats)} features "
+                            f"({', '.join(feats)}), against a typical {typical:g} for the rest; "
+                            f"it may be a different register. Profile it separately, or drop it "
+                            f"from this profile.")
     # Rhythm and punctuation rest on written samples, so confidence does too.
     written = [v["words"] for k, v in per.items() if k not in transcripts]
     return {
@@ -393,7 +407,19 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
 
 def compare(draft: str, profile: dict) -> dict:
     m = measure(draft)
-    return assess(m, profile, m["words"])
+    result = assess(m, profile, m["words"])
+    usual = usual_drifts(profile)
+    return {**result, "usual_drifts": usual, "exceeds_usual": len(result["drifts"]) > (usual or 0)}
+
+
+def usual_drifts(profile: dict) -> int | None:
+    """How many features the writer's own samples typically drift on when held out.
+
+    One is always allowed. None means too few written samples to tell, or a
+    profile from a version that didn't hold samples out."""
+    counts = [len(s["holdout_drifts"]) for s in profile.get("samples", {}).values()
+              if "holdout_drifts" in s and not s.get("transcript")]
+    return max(1, math.ceil(statistics.median(counts))) if len(counts) >= 3 else None
 
 
 def measured_features(profile: dict) -> list[str]:
@@ -746,11 +772,15 @@ def main(argv: list[str] | None = None) -> int:
         if profile.get("unmeasured"):
             print(TRANSCRIPT_NOTE)
         if not result["drifts"]:
-            print("On voice: every measured feature is inside the profile's range.")
+            print("Every measured feature is inside the profile's range.")
         for d in result["drifts"]:
             print(f"drift: {d['label']}: draft {d['draft']}, profile {d['profile']} "
                   f"(range {d['range'][0]}–{d['range'][1]})")
-    return 1 if result["drifts"] else 0
+        if result["drifts"] and result["usual_drifts"]:
+            print(f"{len(result['drifts'])} drifting; the writer's own samples usually show up to "
+                  f"{result['usual_drifts']} when held out, so this is "
+                  f"{'more than usual' if result['exceeds_usual'] else 'within their usual variation'}.")
+    return int(result["exceeds_usual"])
 
 
 if __name__ == "__main__":

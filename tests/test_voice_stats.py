@@ -4,12 +4,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from voice_stats import build_profile, compare, edit_diff, export_style, infer_quotes, measure  # noqa: E402
+from voice_stats import (build_profile, compare, edit_diff, export_style, infer_quotes, measure,  # noqa: E402
+                         usual_drifts)
 
 PUNCHY = ("I tried it. It broke. So I read the logs for an hour, and the answer was "
           "sitting in line three the whole time — a typo in a config file nobody "
@@ -128,6 +130,60 @@ class ProfileAndCompare(unittest.TestCase):
         self.assertEqual(build_profile({"a": PUNCHY}, "newsletter")["register"], "newsletter")
 
 
+class UsualDrift(unittest.TestCase):
+    """The writer's own held-out samples set how much drift is normal."""
+
+    def profile(self, *counts, transcripts=0):
+        prof = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3})
+        prof["samples"] = {str(i): {"words": 500, "holdout_drifts": ["x"] * n} for i, n in enumerate(counts)}
+        for i in range(transcripts):
+            prof["samples"][f"t{i}"] = {"words": 500, "holdout_drifts": ["x"] * 9, "transcript": True}
+        return prof
+
+    def test_baseline_is_the_typical_sample(self):
+        for counts, usual in (((0, 0, 0), 1), ((1, 2, 6), 2), ((1, 2, 3, 6), 3), ((4, 4, 5), 4),
+                              ((9, 9), None), ((), None)):
+            self.assertEqual(usual_drifts(self.profile(*counts)), usual, counts)
+
+    def test_transcripts_do_not_set_the_baseline(self):
+        self.assertEqual(usual_drifts(self.profile(1, 1, 2, transcripts=4)), 1)
+        self.assertIsNone(usual_drifts(self.profile(1, 1, transcripts=4)))
+
+    def test_profile_without_holdout_data_fails_on_any_drift(self):
+        prof = self.profile(1, 1, 1)
+        for sample in prof["samples"].values():
+            del sample["holdout_drifts"]
+        result = compare(EVEN, prof)
+        self.assertEqual((result["usual_drifts"], result["exceeds_usual"]), (None, True))
+        self.assertFalse(compare(PUNCHY, prof)["exceeds_usual"])
+
+    def test_only_more_than_usual_exceeds(self):
+        n = len(compare(EVEN, self.profile())["drifts"])
+        self.assertGreater(n, 1)
+        for prof, exceeds in ((self.profile(n, n, n), False), (self.profile(n - 1, n - 1, n - 1), True),
+                              (self.profile(n, n), True)):
+            result = compare(EVEN, prof)
+            self.assertEqual((len(result["drifts"]), result["exceeds_usual"]), (n, exceeds))
+        self.assertFalse(compare(PUNCHY, self.profile())["exceeds_usual"])
+
+    def test_cli_exit_code_and_wording(self):
+        n = len(compare(EVEN, self.profile())["drifts"])
+        with tempfile.TemporaryDirectory() as d:
+            draft, prof = os.path.join(d, "d.md"), os.path.join(d, "voice.json")
+            with open(draft, "w", encoding="utf-8") as fh:
+                fh.write(EVEN)
+            for usual, code, says in ((n, 0, "within their usual variation"), (n - 1, 1, "more than usual")):
+                with open(prof, "w", encoding="utf-8") as fh:
+                    json.dump(self.profile(usual, usual, usual), fh)
+                r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "voice_stats.py"),
+                                    "compare", draft, "--profile", prof],
+                                   capture_output=True, encoding="utf-8")
+                self.assertEqual((r.returncode, r.stdout.count("drift: ")), (code, n))
+                self.assertIn(f"{n} drifting", r.stdout)
+                self.assertIn(f"up to {usual} when held out", r.stdout)
+                self.assertIn(says, r.stdout)
+
+
 class Registers(unittest.TestCase):
     """Holdout check: a sample in another register must warn; one register must not."""
 
@@ -147,6 +203,26 @@ class Registers(unittest.TestCase):
         prof = build_profile({"a": PUNCHY, "b": PUNCHY_2, "c": PUNCHY_3, "memo": short_even})
         self.assertEqual(prof["warnings"], [])
         self.assertTrue(prof["samples"]["memo"]["holdout_drifts"])
+
+    def test_a_sample_must_stand_out_from_the_rest_to_warn(self):
+        # One sample's drifts, then the other three's: steady, scattered, two odd ones.
+        for odd, others, warned in ((3, (0, 0, 0), ["odd"]), (3, (0, 0, 1), ["odd"]), (2, (0, 0, 0), []),
+                                    (3, (1, 1, 1), []), (3, (3, 3, 3), []), (4, (1, 1, 4), ["2", "odd"])):
+            held = {str(i): ["x"] * n for i, n in enumerate(others)}
+            held["odd"] = ["x"] * odd
+            samples = {"0": PUNCHY, "1": PUNCHY_2, "2": PUNCHY_3, "odd": EVEN}
+            with mock.patch("voice_stats.holdout", return_value=held):
+                warnings = build_profile(samples)["warnings"]
+            self.assertEqual([w.split()[0] for w in warnings], warned, (odd, others))
+
+    def test_written_samples_and_transcripts_are_judged_among_their_own_kind(self):
+        texts = {"0": PUNCHY, "1": PUNCHY_2, "2": PUNCHY_3, "odd": EVEN}
+        held = {"0": [], "1": [], "2": [], "odd": ["x"] * 3}
+        for spoken, warned in ((("0", "1", "2"), 0), (("0", "1"), 0), (("0",), 1), ((), 1), (("odd",), 0),
+                               (("0", "1", "odd"), 1)):
+            with mock.patch("voice_stats.holdout", return_value=held):
+                prof = build_profile(texts, transcripts=set(spoken))
+            self.assertEqual(len(prof["warnings"]), warned, spoken)
 
     def test_two_samples_skip_holdout(self):
         self.assertEqual(build_profile({"a": PUNCHY, "b": EVEN})["warnings"], [])

@@ -66,9 +66,9 @@ drift: Second person (you/your) per 1,000 words: draft 0.0, profile 24.81 (range
 
 (The example samples total 524 words, so `profile` also marks this profile low confidence.)
 
-`compare` exits 1 on drift, so you can gate a draft in a script or CI. Files and piped text must be UTF-8. It's Python 3.9+ with no dependencies. The numbers catch rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
+`compare` lists every feature outside your range. Your own new pieces usually have some drift, so it exits 1 only when a draft drifts on more features than your samples usually do when held out. With fewer than three written samples, any drift exits 1. Files and piped text must be UTF-8. It's Python 3.9+ with no dependencies. The numbers point to rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
 
-When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features gets a warning, because it's probably a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
+When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features, and clearly more than the rest, gets a warning, because it may be a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
 
 ### Keep old posts out of new drafts
 
@@ -109,7 +109,7 @@ Only the converted body is measured. Metadata, the original editor JSON
 and paywall markers are excluded. A mismatched key, partial conversion or
 unavailable body stops the comparison. Review such drafts manually before
 comparing a cleaned Markdown file. The script prints JSON using the same measurements as `compare --json`.
-Exit codes are 0 for in range, 1 for measured drift and 2 for input errors.
+Exit codes match `compare`: 1 when the draft drifts on more features than your samples usually do, 0 otherwise and 2 for input errors.
 
 ### Inspect your own edits
 
@@ -259,6 +259,7 @@ you request voice matching. For a measured drift check, keep using
 
 ## Limits
 
+- The numbers are weak evidence of who wrote something. I tested them on 17 of my own political posts from 2019 and 2020. With six in the profile, `compare` failed 17% of my other posts and 53% of plain AI drafts on similar topics. With ten, it was 9% and 21%. Across 36 mixed posts it barely told them apart (23% and 30% with six). Use the numbers to find sentences to reread, not to decide whether a draft sounds like you.
 - It calibrates only from writing you did yourself. Imitating a named third party is out of scope.
 - Under 1,500 words of samples, the profile is marked low confidence. Under about 150 words, a draft's measurements are noisy and the skill says so.
 - One register per profile. A newsletter voice and a legal-memo voice need separate profiles. Pooling them makes the ranges so wide that `check` stops catching drift.
