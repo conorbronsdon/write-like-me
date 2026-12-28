@@ -129,8 +129,8 @@ The judge's reason is the useful part. "The second one hedges, and the reference
 1. Read `voice.md` in full, including the reference excerpts.
 2. Draft (or edit). Match the measured rhythm: if their sentence lengths vary widely, vary yours; if they never use semicolons, don't.
 3. Apply the confirmed absences as hard rules. Avoid the provisional ones too, unless the task clearly calls for one; if you use one, say so.
-4. In `edit` mode, keep every fact, number, name, link, quote, and caveat. Change how it is said, not what is said. If a sentence can't move into the voice without changing its meaning, leave it and say so.
-5. Look for sample content that slipped in. With the script, run `python3 scripts/voice_stats.py overlap draft.md samples/*.md --source brief.md`. The source is the person's brief, or the original in `edit` mode, and wording found there is allowed. If you only have the profile, pass `voice.md` in place of the samples. It lists runs of eight or more shared words and exits 1. Rewrite each one, unless it is a standing sign-off or the person asked for it. The script can't see a borrowed fact in new words, so also check that every fact, name and story in the draft came from this request.
+4. In `edit` mode, keep every fact, number, name, link, quote, and caveat. Change how it is said, not what is said. Keep the strength of every claim and commitment: "might" doesn't become "will", "can" doesn't become "must", a plan doesn't become something already done, and an "if" or "unless" stays with what it limits. Add no promise, guarantee, deadline, offer or personal history the original doesn't have, even when the profile shows the writer often uses one. If a sentence can't move into the voice without changing its meaning, leave it and say so.
+5. Look for sample content that slipped in. With the script, run `python3 scripts/voice_stats.py overlap draft.md samples/*.md --source brief.md`. The source is the person's brief, or the original in `edit` mode, and wording found there is allowed. If you only have the profile, pass `voice.md` in place of the samples. It lists runs of eight or more shared words and exits 1. Rewrite each one, unless it is a standing sign-off or the person asked for it. The script can't see a borrowed fact in new words, so also check that every fact, name, promise and story in the draft came from this request. In `edit` mode, compare each claim with the original for strength and conditions. If avoid-ai-writing is installed, run its `node detector/validate.js --residual-policy warn original.md edited.md` too. It warns about dropped hedges and new numbers, but a pass doesn't rule out an added promise or story.
 6. Run `check` on your own output before returning it. Fix what drifts, at most twice. If something still drifts after two revisions, return the draft anyway and list what is still off and why; a third pass usually trades one drift for another. If you revised, repeat step 5 on the final text.
 
 Don't overdo it. Using every signature move in one paragraph is a parody of the writer. Use their habits at the rate the samples show.
@@ -151,7 +151,7 @@ The script flags each measured feature that falls outside the profile's range an
 
 followed by a short list of the specific sentences that drift and why. Lead with the verdict. Don't list features that passed.
 
-When reviewing an edit, keep the original available. If both drafts and matching measurements are available, run:
+When reviewing an edit, keep the original available. Report any claim, promise or condition that changed before you report drift: a draft that sounds right and commits the writer to something new has failed. If both drafts and matching measurements are available, run:
 
 ```bash
 python3 scripts/voice_stats.py compare edited.md --before original.md --profile voice.json

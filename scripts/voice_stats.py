@@ -84,6 +84,8 @@ DUPLICATE_RUN = 5
 DUPLICATE_SHARE = 0.5
 # A shared run this long is a copied sentence, not a habit of phrasing.
 OVERLAP_RUN = 8
+TRANSCRIPT_NOTE = ("note: this profile comes from transcripts, so rhythm and punctuation "
+                   "were not checked.")
 
 # avoid-ai-writing's check-style.js allows one em dash per 1,000 words under
 # emDash "sparing", so a measured rate in (0, 1] exports as "sparing".
@@ -718,6 +720,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"note: measurements are noisy under {MIN_WORDS} words.")
                 if review["confidence"] == "low":
                     print("note: low-confidence profile.")
+                if profile.get("unmeasured"):
+                    print(TRANSCRIPT_NOTE)
                 for item in review["changes"]:
                     lo, hi = item["range"]
                     print(f"{item['status']}: {item['label']}: "
@@ -739,8 +743,7 @@ def main(argv: list[str] | None = None) -> int:
         if result["short"]:
             print(f"note: draft is {result['words']} words; measurements are noisy under {MIN_WORDS}.")
         if profile.get("unmeasured"):
-            print("note: this profile comes from transcripts, so rhythm and punctuation "
-                  "were not checked.")
+            print(TRANSCRIPT_NOTE)
         if not result["drifts"]:
             print("On voice: every measured feature is inside the profile's range.")
         for d in result["drifts"]:
