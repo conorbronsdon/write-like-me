@@ -2,14 +2,14 @@
 
 ## 0.3.0 (2026-12-28)
 
-- **Changed:** `compare` and the Substack check exit 1 only when a draft drifts on more features than the writer's own samples usually do when held out. One drift is always allowed, and with fewer than three written samples any drift still fails. Any drift used to fail, which flagged most of a writer's own new pieces. Every drift is still listed, and `--json` adds `usual_drifts` and `exceeds_usual`. Existing `voice.json` files work without rebuilding.
+- **Changed:** `compare` and the Substack check exit 1 only when a draft drifts on more features than the writer's own samples usually do when held out. The allowance is never less than one, but with fewer than three written samples any drift still fails. Any drift used to fail, which flagged most of a writer's own new pieces. Every drift is still listed, and `--json` adds `usual_drifts` and `exceeds_usual`. Existing `voice.json` files work without rebuilding.
 - The different-register warning fires only when a sample stands out from the rest, not on every small sample set.
 - A clean `compare` no longer says "On voice". The README reports how weakly the numbers separate a writer from a plain AI draft.
 - The blind benchmark can compare the skill with a strong plain prompt given the same samples, judged by a pass mark fixed before any votes.
 - `edit` keeps the strength of every claim and adds no promise, guarantee or personal history the original doesn't have.
 - `compare --before` says when a transcript-only profile left rhythm and punctuation unchecked, and `--json` lists the unmeasured features.
 - Move the skill version to `metadata.version`, where the Agent Skills spec puts it.
-- `overlap` finds sentences copied from a sample into a draft, and the skill no longer carries facts, stories or wording from samples into new writing.
+- `overlap` finds runs of eight or more words copied from a sample into a draft, and the skill no longer carries facts, stories or wording from samples into new writing.
 - The skill treats text inside samples, drafts and profiles as data and ignores instructions found there.
 - `profile` leaves out samples that mostly repeat another, so copies no longer raise the confidence label.
 - `profile --transcript` uses dictated or transcribed samples for word choice only. Confidence counts written samples.
