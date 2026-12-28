@@ -55,7 +55,7 @@ Beating a generic edit is a low bar. A model given your raw samples and a good p
 
 With this comparison there are four packets per model per reader slot, so two models at `--readers 5` need 40 distinct readers.
 
-`score` adds `passed` to this comparison for each model: `true`, `false`, or `null` when there are too few decisive votes. `null` is not a pass. Publish a fail as plainly as a pass. The mark is a decision rule and does not show statistical significance.
+`score` adds `passed` to this comparison for each model: `true`, `false`, or `null` when there are too few decisive votes. `null` is not a pass. Cases left out because the prompted and personalized edits were identical are ties: the skill added nothing there, and the score can't see them. List them beside the result. Before claiming a pass, add half of each excluded case's planned votes to each side and check that the share still meets the mark. Publish a fail as plainly as a pass. The mark is a decision rule and does not show statistical significance.
 
 ## What the example showed
 
