@@ -207,11 +207,7 @@ def find_duplicates(samples: dict[str, str], transcripts: set[str]) -> dict[str,
     """Map each repeated sample to the kept sample that already covers it."""
     words = {name: plain_words(" ".join(paragraphs(text))) for name, text in samples.items()}
     # Written samples go first, so an essay read aloud never displaces the essay.
-    # The exception is the same text given both ways: marking it a transcript says
-    # its punctuation can't be trusted, and that holds for the other copy too.
-    spoken = {" ".join(samples[n].split()) for n in transcripts if n in samples}
-    order = sorted(samples, key=lambda n: (" ".join(samples[n].split()) in spoken,
-                                           -len(words[n]), n not in transcripts))
+    order = sorted(samples, key=lambda n: (n in transcripts, -len(words[n])))
     kept: list[str] = []
     out = {}
     for name in order:
@@ -639,7 +635,9 @@ def main(argv: list[str] | None = None) -> int:
                     print("No proposal. A change must recur in every pair across at least three pairs.")
             return 0
         if args.cmd == "profile":
-            paths = [*args.samples, *args.transcript]
+            # samples/*.md often sweeps up a file also passed with --transcript.
+            spoken = {os.path.realpath(t) for t in args.transcript}
+            paths = [s for s in args.samples if os.path.realpath(s) not in spoken] + args.transcript
             if not paths:
                 raise ValueError("profile needs at least one sample")
             prof = build_profile({s: read(s) for s in paths}, args.register, set(args.transcript))

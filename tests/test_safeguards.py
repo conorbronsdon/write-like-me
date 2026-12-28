@@ -113,9 +113,19 @@ class Transcripts(Cli):
         with self.assertRaises(KeyError):
             compare(EVEN, prof)
 
-    def test_transcript_label_wins_between_equal_copies(self):
-        prof = build_profile({"essay": SPOKEN, "talk": SPOKEN}, transcripts={"talk"})
-        self.assertEqual(prof["duplicates"], {"essay": "talk"})
+    def test_written_copy_wins_over_a_word_for_word_transcript(self):
+        for names in (("essay", "talk"), ("talk", "essay")):
+            prof = build_profile({n: MIGRATION for n in names}, transcripts={"talk"})
+            self.assertEqual(prof["duplicates"], {"talk": "essay"})
+            self.assertEqual(prof["unmeasured"], [])
+
+    def test_one_file_passed_both_ways_is_a_transcript(self):
+        talk = self.write("talk.md", SPOKEN)
+        other = str(self.folder / "." / ".." / self.folder.name / "talk.md")
+        r = self.run_cli("profile", other, "--transcript", talk)
+        prof = json.loads(r.stdout)
+        self.assertEqual((list(prof["samples"]), prof["duplicates"]), ([talk], {}))
+        self.assertEqual(prof["unmeasured"], SURFACE_FEATURES)
 
     def test_essay_read_aloud_keeps_the_written_essay(self):
         aloud = "Welcome back everyone, here is this week's essay. " + MIGRATION.replace(".", ",")
