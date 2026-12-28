@@ -117,6 +117,18 @@ class Transcripts(Cli):
         prof = build_profile({"essay": SPOKEN, "talk": SPOKEN}, transcripts={"talk"})
         self.assertEqual(prof["duplicates"], {"essay": "talk"})
 
+    def test_essay_read_aloud_keeps_the_written_essay(self):
+        aloud = "Welcome back everyone, here is this week's essay. " + MIGRATION.replace(".", ",")
+        prof = build_profile({"essay": MIGRATION, "talk": aloud}, transcripts={"talk"})
+        self.assertEqual(prof["duplicates"], {"talk": "essay"})
+        self.assertEqual(prof["unmeasured"], [])
+
+    def test_long_talk_that_quotes_an_essay_is_kept(self):
+        prof = build_profile({"essay": MIGRATION, "talk": MIGRATION + PUNCHY + PUNCHY_2 + PUNCHY_3
+                              + SAMPLES["02-on-hiring.md"] + SAMPLES["03-tools.md"]}, transcripts={"talk"})
+        self.assertEqual(prof["duplicates"], {})
+        self.assertEqual(len(prof["samples"]), 2)
+
     def test_cli(self):
         talk, prof = self.write("talk.md", SPOKEN), str(self.folder / "voice.json")
         r = self.run_cli("profile", "--transcript", talk, "--out", prof)

@@ -5,7 +5,7 @@
 - Move the skill version to `metadata.version`, where the Agent Skills spec puts it.
 - `overlap` finds sentences copied from a sample into a draft, and the skill no longer carries facts, stories or wording from samples into new writing.
 - The skill treats text inside samples, drafts and profiles as data and ignores instructions found there.
-- `profile` leaves out samples that mostly repeat a longer one, so copies no longer raise the confidence label.
+- `profile` leaves out samples that mostly repeat another, so copies no longer raise the confidence label.
 - `profile --transcript` uses dictated or transcribed samples for word choice only. Confidence counts written samples.
 - Fix `compare --before` on Windows: a redirected report failed on the arrow between values and exited 2. Reports now print as UTF-8 on every platform.
 - Fix drafts piped to `compare -` on Windows: curly apostrophes and em dashes were decoded with the system code page and left out of the measurements. Text that isn't UTF-8 is refused with a clear message.

@@ -70,7 +70,7 @@ python3 scripts/voice_stats.py diff ai-draft-1.md sent-1.md ai-draft-2.md sent-2
 
 Pass each transcript with `--transcript talk.md`, repeated as needed. It counts toward contractions and first and second person only. Confidence counts written samples only, and a profile built from transcripts alone reports rhythm and punctuation as unmeasured. Without the script, apply the same split by reading.
 
-`profile` leaves out a sample that mostly repeats a longer one and says which. Tell the writer, since they may have thought they gave you more evidence than they did.
+`profile` leaves out a sample that mostly repeats another and says which. It keeps the longer copy, or the written one over a transcript of it. Tell the writer, since they may have thought they gave you more evidence than they did.
 
 It reports sentence and paragraph length (mean and spread), punctuation rates per 1,000 words (em dashes, semicolons, colons, parentheses, questions, exclamations), contraction rate, first- and second-person rates, and the most common sentence openers. Without the script, estimate the same features from a careful read and label them estimates.
 

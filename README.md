@@ -88,7 +88,7 @@ Pass dictated or transcribed samples with `--transcript`. They count toward cont
 python3 scripts/voice_stats.py profile essays/*.md --transcript talk.md --out voice.json
 ```
 
-`profile` also leaves out a sample that mostly repeats a longer one, such as the web copy of a newsletter, so copies don't raise the confidence label. A heavily reworded copy isn't caught, so leave those out yourself.
+`profile` also leaves out a sample that mostly repeats another, such as the web copy of a newsletter, so copies don't raise the confidence label. A heavily reworded copy isn't caught, so leave those out yourself.
 
 ### Check a Substack draft locally
 

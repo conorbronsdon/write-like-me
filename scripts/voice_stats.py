@@ -13,7 +13,7 @@ profile stores per-sample measurements, the pooled value, and a range for
 each feature. It also holds each sample out in turn and compares it to a
 profile built from the others: a sample that drifts on several features is
 probably a different register and is reported as a warning. A sample that
-mostly repeats a longer one is left out and reported. A --transcript counts
+mostly repeats another is left out and reported. A --transcript counts
 toward word choice only: its punctuation and breaks are the transcriber's.
 
 compare exits 1 when any feature falls outside its range, 0 when all are
@@ -204,11 +204,14 @@ def plain_words(text: str) -> list[str]:
 
 
 def find_duplicates(samples: dict[str, str], transcripts: set[str]) -> dict[str, str]:
-    """Map each repeated sample to the longer sample that already covers it."""
+    """Map each repeated sample to the kept sample that already covers it."""
     words = {name: plain_words(" ".join(paragraphs(text))) for name, text in samples.items()}
-    # Between equal copies keep the one marked as a transcript: marking it says
+    # Written samples go first, so an essay read aloud never displaces the essay.
+    # The exception is the same text given both ways: marking it a transcript says
     # its punctuation can't be trusted, and that holds for the other copy too.
-    order = sorted(samples, key=lambda n: (-len(words[n]), n not in transcripts))
+    spoken = {" ".join(samples[n].split()) for n in transcripts if n in samples}
+    order = sorted(samples, key=lambda n: (" ".join(samples[n].split()) in spoken,
+                                           -len(words[n]), n not in transcripts))
     kept: list[str] = []
     out = {}
     for name in order:
