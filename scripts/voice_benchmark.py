@@ -80,7 +80,9 @@ def prepare(manifest):
                      "personalized": read(paths["personalized"])}
             if "prompted" in paths:
                 texts["prompted"] = read(paths["prompted"])
-            if len({normalized(t) for t in texts.values()}) != len(texts):
+            # Only a pair that readers compare has to differ.
+            if any(a in texts and b in texts and normalized(texts[a]) == normalized(texts[b])
+                   for a, b in ARMS.values()):
                 raise ValueError(f"identical variants in {name}, {model}")
             cases[name][model] = texts
             metrics.append({"case": name, "model": model,

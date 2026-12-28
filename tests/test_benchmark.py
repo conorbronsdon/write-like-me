@@ -101,6 +101,19 @@ class Benchmark(unittest.TestCase):
         row = self.vote(["personalized"] * 4 + ["unsure"] * 2)
         self.assertEqual((row["decisive"], row["personalized_preference"], row["passed"]), (4, 1, None))
 
+    def test_only_compared_passages_must_differ(self):
+        self.add_prompted({"share": 0.6, "min_decisive": 1})
+        spec = load(self.manifest)
+        for twin, allowed in (("generic", True), ("personalized", False), ("original", False)):
+            for paths in spec["cases"][0]["models"].values():
+                paths["prompted"] = spec["cases"][0]["original"] if twin == "original" else paths[twin]
+            save(self.manifest, spec)
+            if allowed:
+                self.assertEqual(len(prepare(self.manifest)[0]), 2)
+            else:
+                with self.assertRaises(ValueError, msg=twin):
+                    prepare(self.manifest)
+
     def test_pass_mark_is_not_rounded_up(self):
         self.add_prompted({"share": 0.66667, "min_decisive": 3})
         build(self.manifest, self.out, 3)
