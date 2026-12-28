@@ -89,6 +89,8 @@ class Benchmark(unittest.TestCase):
             self.assertNotIn("prompted", html)
             self.assertEqual("sounds more like the reference writer" in html,
                              packet["arm"].startswith("preference"))
+        judged = {r["arm"] for r in score(self.key, [])["results"] if "passed" in r}
+        self.assertEqual(judged, {"preference_vs_prompt"})
         # Loosening the manifest after the build changes nothing.
         self.add_prompted({"share": 0.51, "min_decisive": 1})
         row = self.vote(["personalized"] * 3 + ["prompted"] * 2)
@@ -123,7 +125,7 @@ class Benchmark(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(mark)):
                 build(self.manifest, self.out, 1)
             self.assertFalse(self.out.exists())
-        for mark, models in ((good, ()), (good, ("secret_model",))):
+        for mark, models in ((good, ()), (good, ("secret_model",)), (None, ("secret_model",))):
             self.manifest.write_text(original, encoding="utf-8")
             self.add_prompted(mark, models)
             with self.assertRaises(ValueError):
