@@ -144,9 +144,21 @@ class Transcripts(Cli):
         r = self.run_cli("profile", "--transcript", talk, "--out", prof)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("transcripts only", r.stderr)
-        r = self.run_cli("compare", self.write("d.md", EVEN), "--profile", prof)
+        draft = self.write("d.md", EVEN)
+        r = self.run_cli("compare", draft, "--profile", prof)
         self.assertEqual(r.returncode, 1)
         self.assertIn("were not checked", r.stdout)
+        edit = self.run_cli("compare", draft, "--before", talk, "--profile", prof)
+        self.assertEqual(edit.returncode, 1)
+        self.assertIn("were not checked", edit.stdout)
+        essays = str(self.folder / "essays.json")
+        self.run_cli("profile", self.write("essay.md", MIGRATION), "--out", essays)
+        for args in ((), ("--before", talk)):
+            r2 = self.run_cli("compare", draft, *args, "--profile", essays)
+            self.assertNotIn("were not checked", r2.stdout)
+            for source, expected in ((prof, SURFACE_FEATURES), (essays, [])):
+                r3 = self.run_cli("compare", draft, *args, "--profile", source, "--json")
+                self.assertEqual(json.loads(r3.stdout)["unmeasured"], expected)
         self.assertNotIn("Sentence length", r.stdout)
         self.assertEqual(self.run_cli("profile").returncode, 2)
 
