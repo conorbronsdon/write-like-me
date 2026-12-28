@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Social preview</title>
+<!-- Chart values are voice_stats.py compare output on the bundled example. -->
+<!-- Render with card.py from https://github.com/conorbronsdon/agent-skills/tree/main/social-preview -->
+<style>
+:root{--bg:#101216;--ink:#f5f4ef;--muted:#a9adb8;--panel:#1a1d24;--accent:#ffd84d;--bad:#ff7a66;--good:#6fdc9a;
+  --sans:Inter,"Segoe UI","Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",Consolas,Menlo,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:640px;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans)}
+.foot{font-size:21px;color:var(--muted)}
+body{display:grid;grid-template-columns:500px 1fr;gap:56px;padding:60px 64px}
+.copy{display:flex;flex-direction:column}
+h1{font:700 58px/1.05 var(--mono);letter-spacing:-2px}
+.headline{font-size:39px;line-height:1.22;font-weight:600;margin-top:28px}
+.support{font-size:25px;line-height:1.4;color:var(--muted);margin-top:20px}
+.copy .foot{margin-top:auto}
+
+.panel{align-self:center;background:var(--panel);border-top:6px solid var(--accent);border-radius:4px;padding:28px 34px 26px}
+.key{display:flex;gap:30px;font-size:22px;color:var(--ink);margin-bottom:22px}
+.key span{display:flex;align-items:center;gap:11px}
+.key .band{position:static;width:44px;height:20px}.key .d{position:static;margin:0}
+.r{margin-bottom:20px}.r p{font-size:25px;font-weight:600;margin-bottom:9px}
+.t{position:relative;height:26px;margin-left:13px;box-shadow:-13px 0 0 #2b2f39;background:#2b2f39;border-radius:3px}
+i{display:block}.band{position:absolute;top:0;height:26px;background:var(--accent);border-radius:3px}
+.d{position:absolute;top:0;width:26px;height:26px;margin-left:-13px;background:var(--bad);border-radius:50%}
+.cap{font-size:21px;color:var(--muted);line-height:1.4}
+</style></head><body>
+<div class="copy">
+  <h1>write-like-me</h1>
+  <p class="headline">Make your agent sound like you, not like AI</p>
+  <p class="support">Learns your voice from your own writing, then checks drafts against it</p>
+  <p class="foot">Conor Bronsdon &middot; Chain of Thought</p>
+</div>
+<div class="panel">
+<div class="key"><span><i class="band"></i>writer's range</span><span><i class="d"></i>off-voice draft</span></div>
+<div class="r"><p>Sentence length spread</p><div class="t"><i class="band" style="left:36.4%;width:53.0%"></i><i class="d" style="left:17.1%"></i></div></div>
+<div class="r"><p>Contractions</p><div class="t"><i class="band" style="left:31.7%;width:37.4%"></i><i class="d" style="left:11.8%"></i></div></div>
+<div class="r"><p>I, me, my</p><div class="t"><i class="band" style="left:45.1%;width:49.1%"></i><i class="d" style="left:0.0%"></i></div></div>
+<div class="r"><p>You, your</p><div class="t"><i class="band" style="left:6.0%;width:71.5%"></i><i class="d" style="left:0.0%"></i></div></div>
+<p class="cap">Bundled example with a fictional writer</p>
+</div>
+</body></html>
