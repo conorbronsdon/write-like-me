@@ -425,7 +425,8 @@ def assess(m: dict, profile: dict, tolerance_words: int) -> dict:
         if val < lo or val > hi:
             drifts.append({"feature": key, "label": label, "draft": val,
                            "profile": profile["pooled"][key], "range": [lo, hi]})
-    return {"words": m["words"], "short": m["words"] < MIN_WORDS, "drifts": drifts, "draft": m}
+    return {"words": m["words"], "short": m["words"] < MIN_WORDS, "drifts": drifts, "draft": m,
+            "unmeasured": profile.get("unmeasured", [])}
 
 
 def review_edit(before: str, after: str, profile: dict) -> dict:
@@ -463,7 +464,7 @@ def review_measurements(old: dict, new: dict, profile: dict) -> dict:
                         "before": old[key], "after": new[key], "range": limits})
     return {"before_words": old["words"], "after_words": new["words"],
             "short": n < MIN_WORDS, "confidence": profile.get("confidence", "unknown"),
-            "changes": changes,
+            "changes": changes, "unmeasured": profile.get("unmeasured", []),
             "regressed": any(c["status"] in ("introduced", "worsened") for c in changes)}
 
 
@@ -714,7 +715,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.before is not None:
             review = review_edit(read(args.before), draft, profile)
             if args.json:
-                review["unmeasured"] = profile.get("unmeasured", [])
                 print(json.dumps(review, indent=2, ensure_ascii=False))
             else:
                 if review["short"]:
@@ -739,7 +739,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
-        result["unmeasured"] = profile.get("unmeasured", [])
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         if result["short"]:
