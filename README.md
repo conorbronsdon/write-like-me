@@ -66,7 +66,7 @@ drift: Second person (you/your) per 1,000 words: draft 0.0, profile 24.81 (range
 
 (The example samples total 524 words, so `profile` also marks this profile low confidence.)
 
-`compare` exits 1 on drift, so you can gate a draft in a script or CI. It's Python 3.9+ with no dependencies. The numbers catch rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
+`compare` exits 1 on drift, so you can gate a draft in a script or CI. Files and piped text must be UTF-8. It's Python 3.9+ with no dependencies. The numbers catch rhythm and register; the skill reads for the rest (openings, closings, signature moves, what you never do).
 
 When you build a profile, `profile` also holds each sample out and checks it against the others. A sample that drifts on three or more features gets a warning, because it's probably a different register. In testing on one writer's 16 real samples (essays, columns, an About page), it flagged only the About page. It catches one odd sample out; it can't tell that a corpus is half essays and half LinkedIn posts. That's why the skill sorts samples by register first.
 
