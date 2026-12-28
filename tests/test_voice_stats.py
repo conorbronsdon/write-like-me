@@ -172,15 +172,16 @@ class UsualDrift(unittest.TestCase):
             draft, prof = os.path.join(d, "d.md"), os.path.join(d, "voice.json")
             with open(draft, "w", encoding="utf-8") as fh:
                 fh.write(EVEN)
-            for usual, code, says in ((n, 0, "within their usual variation"), (n - 1, 1, "more than usual")):
+            for held, usual, code, says in ((n, n, 0, "within the expected variation"), (n - 1, n - 1, 1, "more than expected"),
+                                            (0, 1, 1, "more than expected")):
                 with open(prof, "w", encoding="utf-8") as fh:
-                    json.dump(self.profile(usual, usual, usual), fh)
+                    json.dump(self.profile(held, held, held), fh)
                 r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "voice_stats.py"),
                                     "compare", draft, "--profile", prof],
                                    capture_output=True, encoding="utf-8")
                 self.assertEqual((r.returncode, r.stdout.count("drift: ")), (code, n))
                 self.assertIn(f"{n} drifting", r.stdout)
-                self.assertIn(f"up to {usual} when held out", r.stdout)
+                self.assertIn(f"allows up to {usual} (the writer's typical held-out sample, or one if that is lower)", r.stdout)
                 self.assertIn(says, r.stdout)
 
 

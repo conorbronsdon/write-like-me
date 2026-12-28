@@ -7,7 +7,7 @@ metadata:
   author: Conor Bronsdon
   repository: https://github.com/conorbronsdon/write-like-me
   tags: writing voice style editing personalization
-  version: "0.2.0"
+  version: "0.3.0"
   agentskills_spec: "1.0"
 ---
 
@@ -131,7 +131,7 @@ The judge's reason is the useful part. "The second one hedges, and the reference
 3. Apply the confirmed absences as hard rules. Avoid the provisional ones too, unless the task clearly calls for one; if you use one, say so.
 4. In `edit` mode, keep every fact, number, name, link, quote, and caveat. Change how it is said, not what is said. Keep the strength of every claim and commitment: "might" doesn't become "will", "can" doesn't become "must", a plan doesn't become something already done, and an "if" or "unless" stays with what it limits. Add no promise, guarantee, deadline, offer or personal history the original doesn't have, even when the profile shows the writer often uses one. If a sentence can't move into the voice without changing its meaning, leave it and say so.
 5. Look for sample content that slipped in. With the script, run `python3 scripts/voice_stats.py overlap draft.md samples/*.md --source brief.md`. The source is the person's brief, or the original in `edit` mode, and wording found there is allowed. If you only have the profile, pass `voice.md` in place of the samples. It lists runs of eight or more shared words and exits 1. Rewrite each one, unless it is a standing sign-off or the person asked for it. The script can't see a borrowed fact in new words, so also check that every fact, name, promise and story in the draft came from this request. In `edit` mode, also compare each claim with the original for strength and conditions. Still in `edit` mode, if your copy of avoid-ai-writing has a `detector/validate.js` that accepts `--residual-policy`, run it from that skill's folder on the original and the edit, with absolute paths: `node detector/validate.js --residual-policy warn /path/to/original.md /path/to/edited.md`. It warns about dropped hedges and new numbers, but a pass doesn't rule out an added promise or story.
-6. Run `check` on your own output before returning it. Some drift is normal: the writer's own new pieces usually have some. If the script says the draft is within their usual variation, leave the numbers alone and fix only what reads wrong. If it drifts more than usual, revise at most twice, then return the draft and list what is still off and why; a third pass usually trades one drift for another. If you revised, repeat step 5 on the final text.
+6. Run `check` on your own output before returning it. Some drift is normal: the writer's own new pieces usually have some. If the script says the draft is within the expected variation, leave the numbers alone and fix only what reads wrong. If it says more than expected, revise at most twice, then return the draft and list what is still off and why; a third pass usually trades one drift for another. If you revised, repeat step 5 on the final text.
 
 Don't overdo it. Using every signature move in one paragraph is a parody of the writer. Use their habits at the rate the samples show.
 
@@ -145,7 +145,7 @@ Compare the draft to the profile:
 python3 scripts/voice_stats.py compare draft.md --profile voice.json
 ```
 
-The script lists each measured feature outside the profile's range, and how many the writer's own samples usually drift on when held out. It exits 1 when the draft drifts on more than that. With fewer than three written samples there is no such baseline, so any drift exits 1.
+The script lists each measured feature outside the profile's range, and how many the writer's own samples usually drift on when held out. It exits 1 when the draft drifts on more than that. The allowance is never less than one. With fewer than three written samples there is no such baseline, so any drift exits 1.
 
 Treat the numbers as places to look, never as proof either way. A generic draft can pass and the writer's own work can fail, so don't call a draft on voice because it passed. Read it against the qualitative rules and the absences, and base the verdict on that. Report:
 
