@@ -13,10 +13,16 @@
 
 ## TL;DR
 
-A portable agent skill ([SKILL.md](SKILL.md)) that learns your voice from your own writing and holds the agent to it. Install:
+A portable agent skill ([SKILL.md](SKILL.md)) that learns your voice from your own writing and holds the agent to it. Install for Claude Code:
 
 ```bash
 git clone https://github.com/conorbronsdon/write-like-me ~/.claude/skills/write-like-me
+```
+
+For Codex and Cursor, which both read `~/.agents/skills/`:
+
+```bash
+git clone https://github.com/conorbronsdon/write-like-me ~/.agents/skills/write-like-me
 ```
 
 Then:
