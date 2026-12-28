@@ -84,7 +84,6 @@ DUPLICATE_RUN = 5
 DUPLICATE_SHARE = 0.5
 # A shared run this long is a copied sentence, not a habit of phrasing.
 OVERLAP_RUN = 8
-OVERLAP_MIN_CONTENT = 3
 
 # avoid-ai-writing's check-style.js allows one em dash per 1,000 words under
 # emDash "sparing", so a measured rate in (0, 1] exports as "sparing".
@@ -249,8 +248,7 @@ def overlap(draft: str, samples: dict[str, str], source: str = "") -> list[dict]
     found = []
     for (start, end), names in sorted(runs.items()):
         inside = any(a <= start and end <= b and (a, b) != (start, end) for a, b in runs)
-        content = [w for w in words[start:end] if w not in STOPWORDS]
-        if not inside and len(content) >= OVERLAP_MIN_CONTENT:
+        if not inside:
             found.append({"text": body[spans[start][0]:spans[end - 1][1]],
                           "words": end - start, "samples": names})
     return found

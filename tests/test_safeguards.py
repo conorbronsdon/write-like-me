@@ -163,10 +163,13 @@ class Overlap(Cli):
     def test_wording_from_the_source_is_allowed(self):
         self.assertEqual(overlap("Friday. " + self.COPIED, SAMPLES, "Brief: " + self.COPIED), [])
 
-    def test_short_phrases_and_stock_wording_are_not_copies(self):
+    def test_a_copied_line_of_common_words_is_reported(self):
+        line = "I was the one who was there for you when you were not"
+        self.assertEqual([f["words"] for f in overlap(f"Well. {line}.", {"s": line})], [13])
+
+    def test_short_phrases_are_not_copies(self):
         self.assertEqual(overlap("The error rate drops to zero after lunch.", SAMPLES), [])
-        stock = {"s": "It is what it is and that is that for now."}
-        self.assertEqual(overlap("Look, it is what it is and that is that.", stock), [])
+        self.assertEqual(overlap("Look, it is what it is.", {"s": "It is what it is for now."}), [])
 
     def test_separate_pieces_do_not_overlap(self):
         for name, text in SAMPLES.items():
