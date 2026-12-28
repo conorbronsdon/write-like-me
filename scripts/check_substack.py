@@ -60,7 +60,7 @@ def main() -> int:
         print("error: check the measured profile and make sure the draft contains prose", file=sys.stderr)
         return 2
     print(report)
-    return 1 if result["drifts"] else 0
+    return int(result["exceeds_usual"])
 
 
 if __name__ == "__main__":
