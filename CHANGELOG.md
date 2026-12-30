@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- **Changed:** `write` and `edit` draft from your samples instead of from the profile alone. A subagent writes the draft from two to four samples and a short request, then the skill repairs changed meaning, broken rules and copied lines. Without a subagent, the skill rebuilds each paragraph from its facts instead of patching the original. In a blind model-judged test the new edits were preferred to 0.3.0's 18 times out of 20. They still lost to a plain prompt on voice, 15 to 5, with fewer changes of meaning. See `docs/voice-test.md`.
+- The profile records where your samples are, whether you've reviewed it, and which summary lines are still provisional.
+- The skill says where to run its scripts from. The commands failed as written when the samples weren't in the skill's own folder.
+- In Claude.ai and ChatGPT, the skill gives you the profile to download and says how to keep it for later chats.
+- `compare` says when a low first-person rate comes from a piece told as "we", and warns about a low-confidence profile. With `--before`, a feature that improved but is still out of range says so.
+- Releases include `write-like-me.zip`, ready to upload to Claude.ai or ChatGPT.
+- The README is shorter and starts with a real before and after. The script guide and Substack steps moved to `docs/`.
+
 ## 0.3.0 (2026-12-28)
 
 - **Changed:** `compare` and the Substack check exit 1 only when a draft drifts on more features than the writer's own samples usually do when held out. The allowance is never less than one, but with fewer than three written samples any drift still fails. Any drift used to fail, which flagged most of a writer's own new pieces. Every drift is still listed, and `--json` adds `usual_drifts` and `exceeds_usual`. Existing `voice.json` files work without rebuilding.
