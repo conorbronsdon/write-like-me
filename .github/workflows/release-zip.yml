@@ -1,0 +1,32 @@
+name: Release ZIP
+
+# Attach the uploadable skill ZIP to a release, so
+# releases/latest/download/write-like-me.zip always works.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to attach the ZIP to
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/package.sh "refs/tags/$TAG" write-like-me.zip
+      - run: gh release upload "$TAG" write-like-me.zip --clobber --repo "$GITHUB_REPOSITORY"

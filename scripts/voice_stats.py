@@ -112,6 +112,8 @@ us was we were what when which who will with you your""".split())
 WORD = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)*")
 CONTRACTION = re.compile(r"\b[A-Za-z]+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
 FIRST = re.compile(r"\bI\b|\b(?i:me|my|mine|myself)\b")
+# "US" is a country, so "us" is matched by case.
+WE = re.compile(r"\b(?:(?i:we|our|ours|ourselves)|[Uu]s)\b")
 SECOND = re.compile(r"\b(?:you|your|yours|yourself)\b", re.I)
 SENT_END = re.compile(r"(?<=[.!?])[\"”’')\]]*\s+")
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -583,6 +585,17 @@ def learn(pairs: list[tuple[str, str]], register: str, history: str | None = Non
             "duplicates": len(observations) - added, "proposals": proposals}
 
 
+def we_note(draft: str, items: list[dict]) -> str | None:
+    """Explain a low first-person rate on a piece told as "we", which no edit should "fix"."""
+    low = any(d["feature"] == "first_person_per_1k" and d.get("draft", d.get("after")) < d["range"][0]
+              for d in items)
+    uses = len(WE.findall(prose(draft)))
+    if not low or uses < 2:
+        return None
+    return (f'note: this draft says "we" or "our" {uses} times, and first person counts only I/me/my. '
+            'Expect that drift on a "we" piece.')
+
+
 def utf8_output() -> None:
     """Print UTF-8 whatever the locale. A redirected stream on Windows defaults to
     the ANSI code page, which can't encode the arrow in an edit report."""
@@ -751,10 +764,14 @@ def main(argv: list[str] | None = None) -> int:
                     print(TRANSCRIPT_NOTE)
                 for item in review["changes"]:
                     lo, hi = item["range"]
-                    print(f"{item['status']}: {item['label']}: "
+                    status = item["status"] + (", still outside" if item["status"] == "improved" else "")
+                    print(f"{status}: {item['label']}: "
                           f"{item['before']} → {item['after']} (range {lo}–{hi})")
                     if item["overcorrection"]:
                         print("  possible overcorrection: crossed the entire profile range.")
+                note = we_note(draft, [c for c in review["changes"] if c["status"] != "resolved"])
+                if note:
+                    print(note)
                 if not review["changes"]:
                     print("Both drafts are within the measured ranges.")
             return int(review["regressed"])
@@ -769,6 +786,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if result["short"]:
             print(f"note: draft is {result['words']} words; measurements are noisy under {MIN_WORDS}.")
+        if profile.get("confidence") == "low":
+            print("note: low-confidence profile.")
         if profile.get("unmeasured"):
             print(TRANSCRIPT_NOTE)
         if not result["drifts"]:
@@ -776,6 +795,9 @@ def main(argv: list[str] | None = None) -> int:
         for d in result["drifts"]:
             print(f"drift: {d['label']}: draft {d['draft']}, profile {d['profile']} "
                   f"(range {d['range'][0]}–{d['range'][1]})")
+        note = we_note(draft, result["drifts"])
+        if note:
+            print(note)
         if result["drifts"] and result["usual_drifts"]:
             print(f"{len(result['drifts'])} drifting; this profile allows up to "
                   f"{result['usual_drifts']} (the writer's typical held-out sample, or one if that is lower), so this is "
