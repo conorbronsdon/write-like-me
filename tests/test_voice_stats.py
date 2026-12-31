@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -327,13 +328,35 @@ class RuleCheck(unittest.TestCase):
                 self.assertEqual(self.found(rule, draft), [hit])
 
     def test_quotes_code_and_lookalikes_are_left_alone(self):
-        rule = 'Never use semicolons, em dashes, colons or "leverage"'
+        rule = 'Never use semicolons, em dashes, colons, exclamation marks or "leverage"'
         for draft in ('She said "rain; leverage" twice.', "She said “rain — now” twice.",
                       "> rain; leverage\n\nWe left.", "Run `a;b` now.", "```\na;b\n```\nWe left.",
                       "Pass --json at 3:30.", "We leveraged it.", "See [it](https://a.b/c;d).",
-                      "| a | b |\n|:--|--:|\n| c | d |", "<!-- a; b -->\nWe left.", "AT&amp;T called."):
+                      "| a | b |\n|:--|--:|\n| c | d |", "<!-- a; b -->\nWe left.", "AT&amp;T called.",
+                      "---\ntitle: Notes; more\n---\n\nWe left.", "![Chart](c.png) shows it.",
+                      "See [docs].\n\n[docs]: https://a.b", "'Stop; now,' she said.",
+                      "‘Don’t; now,’ she said.", "> Someone said this\ncontinues; here\n\nWe left."):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found(rule, draft), [])
+
+    def test_prose_near_a_lookalike_is_still_checked(self):
+        for draft in ("We shipped R&D; they cheered.", "He is 5'11\" tall; she is 5'6\" tall.",
+                      "It's late; the dogs' bowl is empty.", "Get 'em; it's the dogs' turn.",
+                      "> Quoted.\n\nOurs; yes.", "> Quoted.\n- Ours; yes."):
+            with self.subTest(draft=draft):
+                self.assertEqual(self.found("Semicolons.", draft), [";"])
+
+    def test_numbered_rules_and_the_word_provisional(self):
+        md = f"## Summary\n1. Never use semicolons.{self.SAID}\n2) Short words win.{self.SAID}\n"
+        res = voice_stats.broken_rules("a; b", md)
+        self.assertEqual(([b["found"] for b in res["broken"]], res["manual"]), ([";"], ["Short words win."]))
+        self.assertEqual(self.found('The word "provisional".', "A provisional plan."), ["provisional"])
+
+    def test_stray_marks_stay_fast(self):
+        start = time.perf_counter()
+        for mark in ("'a ", "‘", "“", '"', "> a\nb\n", "|-", "&a", "a 'b"):
+            self.found('Semicolons, "a b".', mark * 20000)
+        self.assertLess(time.perf_counter() - start, 20)
 
     def test_headings_and_lists_are_checked(self):
         self.assertEqual(self.found("Semicolons", "# Rain; wind\n\n- one; two"), [";", ";"])

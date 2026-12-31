@@ -49,6 +49,7 @@ import sqlite3
 import statistics
 import sys
 from collections import Counter
+from html.entities import html5
 
 FEATURES = {
     "sentence_mean": "Sentence length, mean (words)",
@@ -106,6 +107,16 @@ NEVER_MARKS = {
 
 # Marks and quoted wording `rules` can look for in a draft.
 QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
+# Quoted speech in a draft. A mark after a letter or digit is an apostrophe or
+# an inch sign, and 'tis, 'em and '90s don't open a quote. The length limit keeps
+# a page of stray marks fast.
+SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
+                    r"(?=\S).{1,600}?['’](?!\w)", re.I)
+# Markdown that isn't the writer's prose: table rulers, link labels, image marks,
+# and block quotes with the lines Markdown folds into them.
+NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
+             re.compile(r"(?m)^[ ]{0,3}\[[^\]\n]+\]:"), re.compile(r"!(?=\[)"),
+             re.compile(r"(?m)^[ ]{0,3}>.*(?:\n(?![ \t]*(?:$|[#`~]|[-*+] |\d+[.)] )).+)*")]
 BANNED_MARKS = [
     (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
     (NEVER_MARKS["semicolons"], re.compile(r";")),
@@ -435,14 +446,15 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
         never = heading.lower().startswith("never")
         bullets: list[str] = []
         for line in lines:
-            if line.startswith(("- ", "* ")):
-                bullets.append(line[2:].strip())
+            item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
+            if item:
+                bullets.append(item.group(1))
             elif bullets:
                 bullets[-1] += " " + line
         for bullet in bullets:
             rule, _, evidence = bullet.partition("Evidence:")
             rule = rule.replace("*", "").strip()
-            provisional = re.search(r"\bprovisional\b", bullet, re.I)
+            provisional = re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I)
             if not rule or rule.startswith("<") or provisional or not CONFIRMED.search(evidence):
                 continue
             ban = BAN.fullmatch(rule)
@@ -462,12 +474,14 @@ def broken_rules(draft: str, md: str) -> dict:
     """Where a draft breaks a confirmed ban, leaving code and quoted words alone."""
     checks, manual = written_rules(md)
     draft = re.sub(r"<!--.*?-->", "", draft, flags=re.S)
-    draft = re.sub(r"(?m)^\s*(?:>.*|\|?[\s:|-]*-[\s:|-]*)$", "", draft)
+    for pat in NOT_PROSE:
+        draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
-    draft = re.sub(r"&#?\w+;", " ", draft)  # an HTML entity isn't a semicolon
+    # "&amp;" isn't a semicolon, but the one in "R&D;" is.
+    draft = re.sub(r"&(#\w+|\w+);", lambda m: " " if m[1][0] == "#" or m[1] + ";" in html5 else m[0], draft)
     broken = []
     for para in paragraphs(draft):
-        body = QUOTED.sub(lambda m: "\0" * len(m.group()), para)
+        body = SPEECH.sub(lambda m: "\0" * len(m.group()), para)
         for rule, patterns in checks:
             for hit in sorted((m for p in patterns for m in p.finditer(body)), key=lambda m: m.start()):
                 around = para[max(0, hit.start() - 30):hit.end() + 30].strip()
