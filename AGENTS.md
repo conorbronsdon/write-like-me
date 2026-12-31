@@ -26,6 +26,7 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 ## Rules
 
 - Keep the subagent request in SKILL.md's "Write and edit" short. Adding cautions to it made edits timid in testing; put checks in the repair steps instead. The exception is what the writer has confirmed: the subagent can't see the profile, so it often breaks a concrete preference it isn't told about (`docs/corrections-test.md`).
+- Learning habits by comparing a model's attempt with the original was tried and failed its blind test (`docs/comparison-test.md`). Read that before adding it again.
 
 - Every profile rule needs evidence: a measurement, a quote, `writer edited`, or `writer said`. Do not add template sections that invite unbacked adjectives ("warm," "authoritative").
 - An absence seen only in samples is provisional until the writer confirms it. Do not promote it to a hard rule in tooling or templates.
