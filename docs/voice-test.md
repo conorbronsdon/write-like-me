@@ -50,7 +50,7 @@ The skill does worse where it can't start a subagent. Two fixes were compared on
 | Fresh context | 7 | 26 |
 | Skill in the same chat | 8 | 16 |
 
-A fresh context is a new conversation that holds only the samples, the short request and the draft. A new chat gives you nearly that, as long as it's outside a project that holds the profile, so the skill now offers a prompt to paste into one. Saved memory or custom instructions can still get in. The order of the steps made little difference, so that change was dropped. The fresh drafts changed the meaning more often in total, which is why the skill checks them when you bring them back. The checked version wasn't measured here.
+A fresh context is a new conversation that holds only the samples, the short request and the draft. A new chat gives you nearly that, as long as it's outside a project that holds the profile, so the skill now offers a prompt to paste into one. Saved memory or custom instructions can still get in. The order of the steps made little difference, so that change was dropped. The fresh drafts changed the meaning more often in total, which is why the skill checks them when you bring them back. The checked version wasn't measured here, and neither was a prompt that also carries the writer's confirmed rules. Those were tested separately, in `corrections-test.md`.
 
 ## What it can't show
 
