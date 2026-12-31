@@ -42,6 +42,10 @@
 ## Signature moves (use at the rate the samples show)
 - <move>. Evidence: "<verbatim quote>" (<sample>)
 
+## What a model misses
+<!-- From calibrate step 4. At most five, strongest first. These go into the drafting request, so write each as something to do. Never a hard rule. Leave the section out if the step was skipped. -->
+- <habit, as something to do>. Evidence: comparison, missing from <2 of 2> attempts; "<verbatim quote>" (<sample>)
+
 ## Vocabulary
 - Uses: <words/phrases>. Evidence: <counts or quotes>
 - Prefers <plain word> over <fancy word>. Evidence: <quote>
