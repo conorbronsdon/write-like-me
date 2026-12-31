@@ -450,15 +450,17 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             continue
         never = heading.lower().startswith("never")
         bullets: list[str] = []
+        loose = False  # whether the current rule began as a plain line, not a bullet
         for line in lines:
             item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
             text = item.group(1) if item else line
-            # Evidence may sit in a bullet of its own under the rule. A plain line continues
-            # the rule above, unless both already have evidence: then it is the next rule.
-            own = bool(re.search(r"\bevidence[*_\s]*:", text, re.I))
-            only = bool(re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I))
-            done = bool(bullets and re.search(r"\bevidence[*_\s]*:", bullets[-1], re.I))
-            if bullets and (only or not item and not (own and done)):
+            # Evidence may sit on a line or in a bullet of its own, under the rule. Any other
+            # plain line continues the rule above, until that rule has its evidence.
+            only = re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I)
+            done = bullets and CONFIRMED.search(bullets[-1])
+            plain = not item and not (done and (loose or CONFIRMED.search(text)))
+            loose = not item if not bullets or not (only or plain) else loose
+            if bullets and (only or plain):
                 bullets[-1] += " " + text
             else:
                 bullets.append(text)
@@ -468,6 +470,8 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             label = re.search(r"\bevidence\s*:", QUOTED.sub(lambda m: " " * len(m.group()), bullet), re.I)
             rule = bullet[:label.start()].rstrip(" (—–-").strip() if label else bullet.strip()
             evidence = bullet[label.end():] if label else ""
+            if len(re.findall(r"\bevidence\s*:", QUOTED.sub("", bullet), re.I)) > 1:
+                manual.append(bullet.strip())  # may hold two rules, so show all of it
             if not label and CONFIRMED.search(rule):
                 manual.append(rule)  # confirmed, but not laid out as a rule we can parse
                 continue

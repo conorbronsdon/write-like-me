@@ -411,6 +411,15 @@ class RuleCheck(unittest.TestCase):
             self.assertEqual(len(checks), 2 if layout in parsed else 0, layout)
             kept = " ".join([rule for rule, _ in checks] + manual)
             self.assertTrue("Semicolons" in kept and "Em dashes" in kept, layout)
+        ways = ("{0}. " + said, "{0} (writer said)", "{0}.\n" + said, "- {0}. " + said, "- {0} (writer said)",
+                "- {0}.\n  " + said, "- {0}.\n  - " + said, "{0}. Writer edited 3 of 3.", "- {0}. Evidence: writer said in\n  June.")
+        for first in ways:
+            for second in ways:
+                for gap in ("\n", "\n\n"):
+                    text = "## Never\n" + first.format("Semicolons") + gap + second.format("Em dashes") + "\n"
+                    checks, manual = voice_stats.written_rules(text)
+                    kept = " ".join([rule for rule, _ in checks] + manual)
+                    self.assertTrue("Semicolons" in kept and "Em dashes" in kept, text)
 
     def test_everyday_markdown_never_hides_a_hit(self):
         for text in ("*{}*", "**{}**", "_{}_", "__{}__", "***{}***", "~~{}~~", "[{}](https://a.com)", "[{}][ref]",
