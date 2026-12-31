@@ -500,7 +500,8 @@ def broken_rules(draft: str, md: str) -> dict:
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
-    draft = re.sub(r"\[(?:\^[^\]\n]+|\d+)\]", " ", draft)  # citation marks: "very[1]" is still "very"
+    # A citation goes, and any other bracket touching a word ends it: "very[1, 2]" is still "very".
+    draft = re.sub(r"(?<=\S)\[(?:\^[^\]\n]+|\d[\d\s,;–-]*)\]|(?<=\w)(?=\[)", " ", draft)
     draft = re.sub(r"(?<=\])\[[^\]\n]*\]", "", draft)  # the label in "[text][label]"
     # Emphasis and link brackets go, so a phrase that is partly bold or linked still matches.
     draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]*\])|(?<=\w)\]", "", draft)

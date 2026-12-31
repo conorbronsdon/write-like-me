@@ -416,8 +416,11 @@ class RuleCheck(unittest.TestCase):
         for text in ("at the **end of the day**", "*at the end* of the day", "at the _end_ of the day",
                      "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~"):
             self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
-        for mark in ("[1]", "[^1]", "[^note]", "[1](https://a.com)"):
+        for mark in ("[1]", "[^1]", "[^note]", "[1](https://a.com)", "[1, 2]", "[1–3]", "[1][2]", "[Smith 2020]", "[a]"):
             self.assertEqual(self.found('Never use "very".', f"This is very{mark} good."), ["very"], mark)
+        self.assertEqual(self.found('Never use "2024".', "See [2024](https://a.com)."), ["2024"])
+        self.assertEqual(len(self.found('The phrase "at the end of the day".', "at the end[1, 2] of the day")), 1)
+        self.assertEqual(self.found("Semicolons.", "It rained.[1; 2]"), [])
         self.assertEqual(self.found('Never use "snake_case".', "Use snake_case here."), ["snake_case"])
 
     def test_noticed_once_is_not_a_rule(self):
