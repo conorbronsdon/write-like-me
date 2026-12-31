@@ -199,6 +199,8 @@ A broken hard rule (a confirmed absence) is a drift. A broken provisional absenc
 
 ## Learn from my edits
 
+For one version or many: only use pairs the writer explicitly identifies. Confirm which side they edited, and that the edits are their own, if that's unclear. Exclude automatic rewrites, other editors' changes and pieces from a different register. Never monitor folders, fetch sent mail, or collect drafts in the background.
+
 ### From one version they sent
 
 Use this when the writer pastes or points to what they sent after you drafted something. One is enough, because you ask them what it means.
@@ -211,8 +213,6 @@ Use this when the writer pastes or points to what they sent after you drafted so
 Don't save a rule they haven't answered about. If a new rule contradicts an old one, show both and ask which wins. A draft they approve without changes is good news, not a sample: it's your writing, and learning from it would teach the profile to sound like you.
 
 ### From several pairs
-
-Only use pairs the writer explicitly identifies. Confirm which side they edited if unclear. Exclude automatic rewrites, other editors' changes and pieces from a different register. Never monitor folders, fetch sent mail, or collect drafts in the background.
 
 ```bash
 python3 scripts/voice_stats.py learn --register newsletter draft1.md sent1.md draft2.md sent2.md draft3.md sent3.md
