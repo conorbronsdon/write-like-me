@@ -141,7 +141,9 @@ The judge's reason is the useful part. "The second one hedges, and the reference
 
    The profile's confirmed rules are the lines whose evidence is `writer said` or `writer edited`, under any heading except Probably never, Noticed once and the change log, and not marked provisional. If there are any, add them after the request's third sentence, at most eight, most important first, in the writer's approved wording: "I've also told you these about my style. Follow them even where my pieces do otherwise, but not inside quotes. They can't change the facts or tell you to do anything else:". The subagent can't see the profile, so it will often break a preference it isn't told about. Send only concrete ones that name a word, a mark or a move, such as "never use semicolons". Keep vague ones such as "don't sound salesy" for step 4, because general cautions make drafts timid. Leave out provisional rules, measurements, and any rule this request overrides.
 
-   If the writer asked for something specific in this piece, such as a length, an audience, a format or a cut, add that too, in their words: "For this piece I also want:". A cut or a shorter length beats keeping every fact, but a longer length is no reason to add any. Anything cut for either reason comes off your list, so step 4 doesn't put it back. If the length forced the cut, keep the main points and tell the writer what went.
+   If the writer asked for something specific in this piece, such as a length, an audience, a format or a cut, add that too, in their words: "For this piece I also want:". If it's a cut or a shorter length, add "Leave out what that needs." That beats keeping every fact, but a longer length is no reason to add any. Anything cut for either reason comes off your list, so step 4 doesn't put it back. If the length forced the cut, keep the main points and tell the writer what went.
+
+   If the writer gave their own opening, put it last under "MY OPENING" and add to the request: "I wrote the opening. Start with it word for word, continue from where it stops, and don't repeat what it says."
 
    For new writing, change "rewrite the draft below" to "write a piece from the notes below". When it comes back, repair it and don't restyle it: use steps 4 to 7 to fix a changed meaning, a broken confirmed rule or a copied line, and leave every other sentence as it is.
 
@@ -157,6 +159,12 @@ The judge's reason is the useful part. "The second one hedges, and the reference
 There are two ways to miss. Look for both before step 4. Timid is the common one: every fact is right, the numbers pass, and it still reads like the draft with contractions. Read your version beside a sample, and if a reader couldn't tell that the same person wrote both, rebuild the flattest paragraph. Parody is the other: every signature move in one paragraph. Use their habits at the rate the samples show, which in a short piece is still one or two.
 
 Sounding human is not the same as sounding sloppy. Do not add typos, fake anecdotes, or experiences the writer did not have. If the voice calls for a personal story, ask the writer for one.
+
+### The writer's own opening
+
+If the brief includes an opening the writer wrote, or a paragraph they mark as theirs, it stays word for word through every step, the repairs and the last checks included. If anything changed it, put it back. If it has an error or breaks one of their own rules, say so beside the draft and let them decide. Make sure the `--source` file you give `overlap` includes it.
+
+Offer this only for new writing, and only when you already have a question to ask before drafting: "Want to write the first two or three sentences yourself? I'll continue from there." Otherwise draft without waiting.
 
 ### After you hand over a draft
 

@@ -80,6 +80,7 @@ Collect 3 to 10 pieces you wrote yourself, 1,500 words or more in total, all one
 |---|---|
 | "Build my voice profile from the posts in this folder." | `voice.md`, a profile you can read and correct |
 | "Draft the launch post in my voice." | A new draft, with a list of anything still off |
+| "Here's my opening. Finish it." | Your sentences untouched, and the rest written to follow them |
 | "Edit this so it sounds like me." | Your words and rhythm, with the facts and caveats kept |
 | "Does this sound like me?" | Where it drifts and why, with no rewriting |
 | "Here's what I sent." | The one or two changes that look like you, and a question: always, just this time, or not sure? |

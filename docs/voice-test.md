@@ -44,6 +44,7 @@ The skill does worse where it can't start a subagent. Two fixes were compared on
 |---|---:|
 | Fresh context preferred to the skill drafting in the same chat | 17 |
 | "Write it all first, then check" preferred to the skill as it was | 12 |
+| "Write it all first, then check" preferred to a fresh context | 3 |
 
 | Changes of meaning, before any repair of the fresh draft | Passages, of ten | Total |
 |---|---:|---:|

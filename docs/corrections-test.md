@@ -29,3 +29,7 @@ Four preferences that a script can check are added to the request: no semicolons
 ## Second run, planned after the first
 
 Review of the first run changed the lines: they now say the preferences win over the samples and don't apply inside quotes. The same ten passages are drafted again with the new wording and scored the same way, leaving out quoted words. The pass mark stays at 36 of 40, with no more than one extra passage with a change of meaning. It is one run, reported either way.
+
+## The writer's own opening
+
+A separate check, planned on the same day. Ten passages were written twice from plain notes, once with the original's first sentences (40 to 68 words) supplied as the writer's opening. All ten openings came back word for word. With the opening cut off both versions, a blind judge preferred the rest of the draft with the opening 13 times out of 20. That is exactly the mark set beforehand, from one judge, and luck could explain it. So the option is there because those words are the writer's own, and the README makes no claim that it improves the rest.
