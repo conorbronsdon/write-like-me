@@ -25,3 +25,7 @@ Ten passages, rewritten first as neutral AI drafts, with four samples per writer
 Four preferences that a script can check are added to the request: no semicolons, no em dashes, numbers from one to ten written as digits, and never "however". Ten drafts are written with them and ten without. A preference counts as followed when the draft doesn't break it once.
 
 - **Pass:** at least 36 of 40 followed with the lines, and no more than one extra passage with a change of meaning compared with the drafts without them.
+
+## Second run, planned after the first
+
+Review of the first run changed the lines: they now say the preferences win over the samples and don't apply inside quotes. The same ten passages are drafted again with the new wording and scored the same way, leaving out quoted words. The pass mark stays at 36 of 40, with no more than one extra passage with a change of meaning. It is one run, reported either way.
