@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. The skill now passes them on, checks each one before returning the draft, and puts them ahead of habits in older samples. In a test, drafts passed 39 of 40 checks (four preferences, ten drafts) instead of 20. See `docs/corrections-test.md`.
+- One rule replaces several scattered reminders: after any fix, the whole draft goes through the checks again, for at most two rounds.
+
 ## 0.4.0 (2026-12-31)
 
 - **Changed:** `write` and `edit` draft from your samples instead of from the profile alone. A subagent writes the draft from two to four samples and a short request, then the skill repairs changed meaning, broken rules and copied lines. Without a subagent, the skill rebuilds each paragraph from its facts instead of patching the original. In a blind model-judged test the new edits were preferred to 0.3.0's 18 times out of 20. They still lost to a plain prompt on voice, 15 to 5, with fewer changes of meaning. See `docs/voice-test.md`.
