@@ -322,6 +322,8 @@ class RuleCheck(unittest.TestCase):
                 ("**Colons.**", "One thing: rain.", ":"),
                 ("Colons.", "Rules:3 of them.", ":"),
                 ("Exclamation marks.", "It rained!", "!"),
+                ("Em dashes.", "It rained&mdash;we left.", "—"),
+                ("Semicolons.", "It rained&#59; we left.", ";"),
                 ("Ellipses.", "It rained...", "..."),
                 ('The word "leverage".', "We Leverage rain.", "Leverage"),
                 ("“don't worry”.", "Oh, don’t worry about it.", "don’t worry")):

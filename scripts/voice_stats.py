@@ -49,7 +49,7 @@ import sqlite3
 import statistics
 import sys
 from collections import Counter
-from html.entities import html5
+from html import unescape
 
 FEATURES = {
     "sentence_mean": "Sentence length, mean (words)",
@@ -477,8 +477,7 @@ def broken_rules(draft: str, md: str) -> dict:
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
-    # "&amp;" isn't a semicolon, but the one in "R&D;" is.
-    draft = re.sub(r"&(#\w+|\w+);", lambda m: " " if m[1][0] == "#" or m[1] + ";" in html5 else m[0], draft)
+    draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon
     broken = []
     for para in paragraphs(draft):
         body = SPEECH.sub(lambda m: "\0" * len(m.group()), para)
