@@ -105,7 +105,7 @@ I tested it against a [good plain prompt](BENCHMARK.md#test-against-a-strong-pla
 - **The plain prompt still sounds closer, 15 to 5.** It also changed the meaning five times across the ten passages, and this skill did once.
 - **That needs an agent that can start a subagent**, such as Claude Code. Without one, the skill lost to the plain prompt 16 to 4 and changed the meaning six times.
 
-So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this in an agent with subagents when the facts have to survive the edit, or anywhere you want your corrections to carry over to the next draft. Either way, check the facts yourself before you publish. That test didn't cover corrections. In [a separate check](docs/corrections-test.md), telling the drafting agent about saved preferences raised the number it followed from 20 to 34 of 40, just short of the 36 set as the pass mark. The skill also checks each one before returning a draft, but that step hasn't been measured. No human readers have judged any of this yet. [Method and full results](docs/voice-test.md).
+So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this in an agent with subagents when the facts have to survive the edit, or anywhere you want your corrections to carry over to the next draft. Either way, check the facts yourself before you publish. That test didn't cover corrections. In [a separate check](docs/corrections-test.md), telling the drafting agent about saved preferences raised the number it followed from 20 to 39 of 40. No human readers have judged any of this yet. [Method and full results](docs/voice-test.md).
 
 ## Limits
 

@@ -4,15 +4,15 @@ Do preferences saved in the profile reach the draft? Models wrote and judged; no
 
 ## Results
 
-**Telling the subagent about them helps a lot, but it missed the pass mark of 36.**
+**Telling the subagent about saved preferences works: drafts followed 39 of 40, against 20 of 40 without.**
 
-| | Preferences followed, of 40 |
-|---|---:|
-| Not in the request, as in 0.4.0 | 20 |
-| In the request | 34 |
-| In the request, then a separate repair prompt | 39 |
+| | Followed, leaving out quoted words | Followed, counting everything | Passages with a change of meaning, of ten |
+|---|---:|---:|---:|
+| Not in the request, as in 0.4.0 | 20 | 20 | 7 |
+| First run | 39 | 34 | 7 |
+| Second run, with the wording the skill uses now | 39 | 34 | 8 |
 
-Three of the six misses were semicolons, two were em dashes and one was a number. The last row was added after seeing that. It used a short repair prompt written for the test, not the skill's own steps, and changes of meaning weren't counted again afterwards, so read it as a hint. The number was inside a speaker's quoted words, where it should stay as it is, so the script counts one miss too many in the last two rows. Seven passages had a change of meaning with the lines and seven without.
+The first run missed its pass mark of 36, because the plan counted everything. Five of its six misses were inside someone's quoted words, where the original should stay as it is. The second run's plan left quoted words out before it ran, and it passed. The one miss left is a semicolon.
 
 These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
 

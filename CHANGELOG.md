@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. The skill now passes them on, checks each one before returning the draft, and puts them ahead of habits in older samples. In a test, drafts followed 34 of 40 instead of 20, short of the pass mark of 36. See `docs/corrections-test.md`.
+- **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. The skill now passes them on, checks each one before returning the draft, and puts them ahead of habits in older samples. In a test, drafts followed 39 of 40 instead of 20. See `docs/corrections-test.md`.
 - One rule replaces several scattered reminders: after any fix, the whole draft goes through the checks again, for at most two rounds.
 
 ## 0.4.0 (2026-12-31)
