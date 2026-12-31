@@ -427,12 +427,15 @@ class RuleCheck(unittest.TestCase):
 
     def test_formatting_inside_a_phrase_does_not_hide_it(self):
         for text in ("at the **end of the day**", "*at the end* of the day", "at the _end_ of the day",
-                     "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~"):
+                     "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~", "at the <b>end</b> of the day",
+                     "at the **[end](https://a.com)** [1] of the day"):
             self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
         for mark in ("[1]", "[^1]", "[^note]", "[1](https://a.com)", "[1, 2]", "[1–3]", "[1][2]", "[Smith 2020]", "[a]"):
             self.assertEqual(self.found('Never use "very".', f"This is very{mark} good."), ["very"], mark)
-        self.assertEqual(self.found('Never use "2024".', "See [2024](https://a.com)."), ["2024"])
-        self.assertEqual(len(self.found('The phrase "at the end of the day".', "at the end[1, 2] of the day")), 1)
+        for text in ("See [2024](https://a.com).", "([2024](https://a.com))", "**[2024](https://a.com)**", "[2024][ref]"):
+            self.assertEqual(self.found('Never use "2024".', text), ["2024"], text)
+        for text in ("at the end[1, 2] of the day", "at the end [1] of the day", "at the end [^1] of the day"):
+            self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
         self.assertEqual(self.found("Semicolons.", "It rained.[1; 2]"), [])
         self.assertEqual(self.found('Never use "snake_case".', "Use snake_case here."), ["snake_case"])
 

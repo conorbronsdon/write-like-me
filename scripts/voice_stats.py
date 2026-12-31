@@ -113,13 +113,13 @@ QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
 SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
                     r"(?=\S).{1,3000}?['’](?!\w)", re.I)
 CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|(?<!`)(`+)(?!`)[^\n]{1,1000}?(?<!`)\2(?!`)|<!--.{0,5000}?-->")
-# Markdown that isn't the writer's prose: table rulers, link labels, image marks,
+# Markdown that isn't the writer's prose: table rulers, link labels and targets, URLs,
 # and block quotes with the lines Markdown folds into them.
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
              re.compile(r"(?m)^[ ]{0,3}\[(?!\^)[^\]\n]+\]:.*$"), re.compile(r"(?m)^[ ]{0,3}\[\^[^\]\n]+\]:"),
-             re.compile(r"!(?=\[[^\]\n]*\][(\[])"), re.compile(r"<[a-z][a-z0-9+.-]*:[^\s<>]*>", re.I),
+             re.compile(r"<[a-z][a-z0-9+.-]*:[^\s<>]*>", re.I),
              # Link targets, then bare URLs up to the punctuation of the sentence around them.
-             re.compile(r"(?<=\])\([^)\n]*\)"),
+             re.compile(r"(?<=\])\([^)\n]{0,2000}\)"),
              re.compile(r"https?://[^\s—]+?(?=[^\w\s/]{0,9}(?:[\s—]|$))"),
              re.compile(r"(?m)^[ ]{0,3}>.*(?:\n(?![ \t]*(?:$|[#`~]|[-*+] |\d+[.)] )).+)*")]
 BANNED_MARKS = [
@@ -501,14 +501,16 @@ def broken_rules(draft: str, md: str) -> dict:
     checks, manual = written_rules(md)
     # Code and comments in one pass, so "<!--" shown as code doesn't open a comment.
     draft = CODE_OR_COMMENT.sub(" ", draft)
+    # Links become their text first, so "[2024](url)" can't be taken for a citation below.
+    draft = re.sub(r"(\w)?!?\[([^\[\]\n]{0,500})\](?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])",
+                   lambda m: (m.group(1) + " " if m.group(1) else "") + m.group(2), draft)
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
     # A citation goes, and any other bracket touching a word ends it: "very[1, 2]" is still "very".
-    draft = re.sub(r"(?<=\S)\[(?:\^[^\]\n]+|\d[\d\s,;–-]*)\]|(?<=\w)(?=\[)", " ", draft)
-    draft = re.sub(r"(?<=\])\[[^\]\n]*\]", "", draft)  # the label in "[text][label]"
-    # Emphasis and link brackets go, so a phrase that is partly bold or linked still matches.
-    draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]*\])|(?<=\w)\]", "", draft)
+    draft = re.sub(r"\[(?:\^[^\]\n]{1,200}|\d[\d\s,;–-]*)\]|(?<=\w)(?=\[)", " ", draft)
+    # Emphasis, brackets and tags go, so a phrase that is partly bold or linked still matches.
+    draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]{0,500}\])|(?<=\w)\]|</?[a-zA-Z][^<>\n]{0,500}>", "", draft)
     draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon
     broken: list[dict] = []
     quoted: list[dict] = []
