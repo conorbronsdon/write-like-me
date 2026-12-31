@@ -2,7 +2,7 @@
 
 Your agent runs these for you. Run them yourself if you want the numbers without an agent, or a check in CI.
 
-Everything here is Python 3.9+ with no packages to install, and nothing leaves your computer. Run the commands from the skill's folder. On Windows, use `py` in place of `python3`.
+Everything here is Python 3.9+ with no packages to install, and nothing leaves your computer. Run the commands from the skill's folder, as the examples here do. To work on your own files from another folder, give the script's full path instead, such as `python3 ~/.claude/skills/write-like-me/scripts/voice_stats.py`. On Windows, use `py` in place of `python3`.
 
 | You want to | Go to |
 |---|---|

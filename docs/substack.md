@@ -6,9 +6,12 @@ Two optional ways to use your voice profile with [substack-mcp](https://github.c
 
 With [substack-mcp](https://github.com/conorbronsdon/substack-mcp) configured
 and a measured newsletter profile, pipe a draft directly into the checker.
+Run this from the folder that holds `voice.json`, and give the script's full
+path. This one is for Claude Code; use the skill's folder on your machine. On
+Windows, use `py` in place of `python3`.
 
 ```sh
-substack-mcp export 42 | python3 scripts/check_substack.py - --profile voice.json --publication default
+substack-mcp export 42 | python3 ~/.claude/skills/write-like-me/scripts/check_substack.py - --profile voice.json --publication default
 ```
 
 Replace 42 with your draft ID. For a named publication use the same key in
