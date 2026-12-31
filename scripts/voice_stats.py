@@ -104,6 +104,20 @@ NEVER_MARKS = {
     "colons": re.compile(r"(?<!semi)(?<!semi-)\bcolons?\b", re.I),
 }
 
+# Marks and quoted wording `rules` can look for in a draft.
+QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
+BANNED_MARKS = [
+    (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
+    (NEVER_MARKS["semicolons"], re.compile(r";")),
+    (NEVER_MARKS["colons"], re.compile(r":(?!\d)")),
+    (re.compile(r"\bexclamation (?:marks?|points?)\b", re.I), re.compile(r"!")),
+    (re.compile(r"\bellips[ei]s\b", re.I), re.compile(r"…|\.{3,}")),
+]
+_ITEM = (r"(?:(?:the|any)\s+)?(?:(?:words?|phrases?)\s+)?(?:“[^”]+”|\"[^\"]+\"|em[ -]?dash(?:es)?|"
+         r"semi-?colons?|colons?|exclamation (?:marks?|points?)|ellips[ei]s)")
+BAN = re.compile(rf"(?:(?P<no>never|no|avoid|don['’]t|do not)\s+(?:(?:use|write|say)\s+)?)?"
+                 rf"{_ITEM}(?:(?:\s*,\s*(?:(?:or|and)\s+)?|\s+(?:or|and)\s+){_ITEM})*\.?", re.I)
+
 # Function words say little about voice in a word-level edit diff.
 STOPWORDS = set("""a an and are as at be but by for from has have he her his i if in into is it
 its me my of on or our she so than that the their them then there these they this to
@@ -407,6 +421,60 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
     return {"style": style, "notes": notes}
 
 
+def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
+    """Split confirmed rules into ones a script can check and ones it can't.
+
+    Checkable means the whole rule is a ban on marks or quoted wording. Anything
+    more ("except in titles", "to open with") needs a reader, so it is returned
+    as text and never guessed at."""
+    checks, manual = [], []
+    for heading, lines in md_sections(md).items():
+        # The change log keeps rules that have since been replaced.
+        if heading.lower().startswith(("change log", "probably never")):
+            continue
+        never = heading.lower().startswith("never")
+        bullets: list[str] = []
+        for line in lines:
+            if line.startswith(("- ", "* ")):
+                bullets.append(line[2:].strip())
+            elif bullets:
+                bullets[-1] += " " + line
+        for bullet in bullets:
+            rule, _, evidence = bullet.partition("Evidence:")
+            rule = rule.replace("*", "").strip()
+            provisional = re.search(r"\bprovisional\b", bullet, re.I)
+            if not rule or rule.startswith("<") or provisional or not CONFIRMED.search(evidence):
+                continue
+            ban = BAN.fullmatch(rule)
+            if not ban or not (never or ban.group("no")):
+                manual.append(rule)
+                continue
+            patterns = [pat for name, pat in BANNED_MARKS if name.search(QUOTED.sub("", rule))]
+            for term in QUOTED.findall(rule):
+                words = re.escape(term.strip("“”\" ").rstrip(".,").replace("’", "'"))
+                words = words.replace("'", "['’]").replace("\\ ", r"\s+")
+                patterns.append(re.compile(rf"(?<!\w){words}(?!\w)", re.I))
+            checks.append((rule, patterns))
+    return checks, manual
+
+
+def broken_rules(draft: str, md: str) -> dict:
+    """Where a draft breaks a confirmed ban, leaving code and quoted words alone."""
+    checks, manual = written_rules(md)
+    draft = re.sub(r"<!--.*?-->", "", draft, flags=re.S)
+    draft = re.sub(r"(?m)^\s*(?:>.*|\|?[\s:|-]*-[\s:|-]*)$", "", draft)
+    draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
+    draft = re.sub(r"&#?\w+;", " ", draft)  # an HTML entity isn't a semicolon
+    broken = []
+    for para in paragraphs(draft):
+        body = QUOTED.sub(lambda m: "\0" * len(m.group()), para)
+        for rule, patterns in checks:
+            for hit in sorted((m for p in patterns for m in p.finditer(body)), key=lambda m: m.start()):
+                around = para[max(0, hit.start() - 30):hit.end() + 30].strip()
+                broken.append({"rule": rule, "found": hit.group(), "around": around})
+    return {"broken": broken, "checked": [rule for rule, _ in checks], "manual": manual}
+
+
 def compare(draft: str, profile: dict) -> dict:
     m = measure(draft)
     result = assess(m, profile, m["words"])
@@ -642,6 +710,10 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("samples", nargs="+")
     o.add_argument("--source", help="brief or original draft; wording found there is allowed")
     o.add_argument("--json", action="store_true")
+    r = sub.add_parser("rules", help="find where a draft breaks a confirmed ban in voice.md")
+    r.add_argument("draft")
+    r.add_argument("voice", help="voice.md, where the confirmed rules are")
+    r.add_argument("--json", action="store_true")
     learn_parser = sub.add_parser("learn", help="propose voice preferences from the writer's edits")
     learn_parser.add_argument("files", nargs="*", help="pairs of draft and writer-edited final")
     learn_parser.add_argument("--register", required=True)
@@ -731,6 +803,21 @@ def main(argv: list[str] | None = None) -> int:
                 if not found:
                     print(f"No run of {OVERLAP_RUN} or more words is shared with a sample.")
             return int(bool(found))
+        if args.cmd == "rules":
+            draft = read(args.draft)
+            if not plain_words(prose(draft)):
+                raise ValueError(f"no words in {args.draft}")
+            res = broken_rules(draft, read(args.voice))
+            if args.json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+                return int(bool(res["broken"]))
+            for item in res["broken"]:
+                print(f"broken: {item['rule']} Found \"{item['found']}\" in: {item['around']}")
+            if not res["broken"]:
+                print(f"No breaks found. Rules checked: {len(res['checked'])}.")
+            for rule in res["manual"]:
+                print(f"check by reading: {rule}")
+            return int(bool(res["broken"]))
         if args.cmd == "diff":
             files = [read(f) for f in args.files]
             empty = [f for f, t in zip(args.files, files) if not measure(t)["words"]]

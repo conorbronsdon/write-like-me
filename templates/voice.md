@@ -51,7 +51,7 @@
 
 ## Never (hard rules: confirmed)
 <!-- `voice_stats.py export-style` turns an em dash, semicolon, or colon rule here into an avoid-ai-writing "never" rule, but only with "writer said" or "writer edited" evidence. -->
-- <absence>. Evidence: <"writer said", or "writer edited: cut in N of M pairs">
+- <absence, with exact wording in quotes: the word "leverage">. Evidence: <"writer said", or "writer edited: cut in N of M pairs">
 
 ## Probably never (provisional: absent from the samples, not yet confirmed)
 - <absence>. Evidence: <"0 of N samples">. <!-- check reports a break as a note, not a drift -->

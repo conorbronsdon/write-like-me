@@ -133,6 +133,14 @@ A feature must move in the same direction in every pair, with at least three pai
 python3 scripts/voice_stats.py diff ai-draft.md what-i-sent.md [more pairs ...]
 ```
 
+To find where a draft breaks a rule you confirmed, check it against `voice.md`:
+
+```bash
+python3 scripts/voice_stats.py rules draft.md voice.md
+```
+
+It reads every section except Probably never and the change log, and only rules with "writer said" or "writer edited" as evidence. It can check em dashes, semicolons, colons, exclamation marks, ellipses, and exact wording in double quotes, such as `Never use the word "leverage"`. It doesn't match other forms, so list "leveraging" too if you mean it. Quoted speech, block quotes and code are left alone. A rule with a condition, such as "no exclamation marks except in greetings", is listed for you to check by reading. It exits 1 if it finds a break.
+
 To have avoid-ai-writing enforce your profile, export it as a `--style` config. Em dashes, semicolons, or colons you confirmed you never use become hard `"never"` rules there; absences seen only in your samples are left out.
 
 ```bash

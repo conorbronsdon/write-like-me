@@ -1,15 +1,19 @@
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+import voice_stats  # noqa: E402
 from voice_stats import (build_profile, compare, edit_diff, export_style, infer_quotes, measure,  # noqa: E402
                          usual_drifts)
 
@@ -300,6 +304,75 @@ LOW_DASH = NO_DASH * 2 + " Then — done. "  # 1 dash in 1,442 words
 
 def voice_md(never="", probably=""):
     return VOICE_MD.format(never=never, probably=probably)
+
+
+class RuleCheck(unittest.TestCase):
+    SAID = " Evidence: writer said it, 2026-12-31."
+
+    def found(self, rule, draft, heading="Never (hard rules: confirmed)", said=None):
+        md = f"## {heading}\n- {rule}{self.SAID if said is None else said}\n"
+        return [b["found"] for b in voice_stats.broken_rules(draft, md)["broken"]]
+
+    def test_each_mark_and_quoted_word_is_found(self):
+        for rule, draft, hit in (
+                ("Semicolons.", "It rained; we left.", ";"),
+                ("Em dashes.", "It rained — we left.", "—"),
+                ("Em dashes.", "It rained -- we left.", "--"),
+                ("**Colons.**", "One thing: rain.", ":"),
+                ("Exclamation marks.", "It rained!", "!"),
+                ("Ellipses.", "It rained...", "..."),
+                ('The word "leverage".', "We Leverage rain.", "Leverage"),
+                ("“don't worry”.", "Oh, don’t worry about it.", "don’t worry")):
+            with self.subTest(rule=rule, draft=draft):
+                self.assertEqual(self.found(rule, draft), [hit])
+
+    def test_quotes_code_and_lookalikes_are_left_alone(self):
+        rule = 'Never use semicolons, em dashes, colons or "leverage"'
+        for draft in ('She said "rain; leverage" twice.', "She said “rain — now” twice.",
+                      "> rain; leverage\n\nWe left.", "Run `a;b` now.", "```\na;b\n```\nWe left.",
+                      "Pass --json at 3:30.", "We leveraged it.", "See [it](https://a.b/c;d).",
+                      "| a | b |\n|:--|--:|\n| c | d |", "<!-- a; b -->\nWe left.", "AT&amp;T called."):
+            with self.subTest(draft=draft):
+                self.assertEqual(self.found(rule, draft), [])
+
+    def test_headings_and_lists_are_checked(self):
+        self.assertEqual(self.found("Semicolons", "# Rain; wind\n\n- one; two"), [";", ";"])
+
+    def test_only_confirmed_rules_count(self):
+        self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: absent from 5 of 5."), [])
+        self.assertEqual(self.found("Semicolons.", "a; b", heading="Probably never (provisional)"), [])
+        self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: writer edited 2 of 2, provisional."), [])
+
+    def test_other_headings_count_but_the_change_log_does_not(self):
+        rule = "Never use semicolons."
+        self.assertEqual(self.found(rule, "a; b", heading="Closings"), [";"])
+        self.assertEqual(self.found(rule, "a; b", heading="Change log"), [])
+
+    def test_a_preference_is_a_ban_only_when_it_says_so(self):
+        self.assertEqual(self.found("Use semicolons.", "a; b", heading="Learned preferences"), [])
+        self.assertEqual(self.found("Never use semicolons.", "a; b", heading="Learned preferences"), [";"])
+
+    def test_rules_it_cannot_check_are_listed_not_guessed(self):
+        for rule in ("Exclamation marks, except in greetings.", 'Never use "utilize", use "use".',
+                     'Never open with "so".', "Semicolons in newsletters."):
+            with self.subTest(rule=rule):
+                res = voice_stats.broken_rules('Use it; so utilize it!', f"## Never\n- {rule}{self.SAID}\n")
+                self.assertEqual((res["broken"], res["manual"]), ([], [rule]))
+
+    def test_a_rule_that_wraps_keeps_its_evidence(self):
+        self.assertEqual(self.found('The phrase "at the end\n  of the day".', "At the end of the day, rain."),
+                         ["At the end of the day"])
+
+    def test_cli_reports_and_exits_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft, voice = Path(tmp, "d.md"), Path(tmp, "voice.md")
+            voice.write_text(f"## Never\n- Semicolons.{self.SAID}\n- Hype.{self.SAID}\n", encoding="utf-8")
+            for text, code in (("It rained; we left.", 1), ("It rained.", 0)):
+                draft.write_text(text, encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
+                self.assertIn("check by reading: Hype.", out.getvalue())
 
 
 class ExportStyle(unittest.TestCase):

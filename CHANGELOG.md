@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. The skill now passes them on, checks each one before returning the draft, and puts them ahead of habits in older samples. In a test, drafts passed 39 of 40 checks (four preferences, ten drafts) instead of 20. See `docs/corrections-test.md`.
+- New `rules` command: finds where a draft uses a mark or a word you've said you never use. It leaves quotes and code alone, and lists the rules it can't check, so you know what still needs reading.
 - One rule replaces several scattered reminders: after any fix, the whole draft goes through the checks again, for at most two rounds.
 
 ## 0.4.0 (2026-12-31)
