@@ -454,7 +454,7 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
             text = item.group(1) if item else line
             # Evidence may sit in a bullet of its own under the rule.
-            if bullets and (not item or re.match(r"\W*evidence\b", text, re.I)):
+            if bullets and (not item or re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I)):
                 bullets[-1] += " " + text
             else:
                 bullets.append(text)
@@ -500,6 +500,8 @@ def broken_rules(draft: str, md: str) -> dict:
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
+    draft = re.sub(r"\[(?:\^[^\]\n]+|\d+)\]", " ", draft)  # citation marks: "very[1]" is still "very"
+    draft = re.sub(r"(?<=\])\[[^\]\n]*\]", "", draft)  # the label in "[text][label]"
     # Emphasis and link brackets go, so a phrase that is partly bold or linked still matches.
     draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]*\])|(?<=\w)\]", "", draft)
     draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon

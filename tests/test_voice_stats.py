@@ -398,6 +398,15 @@ class RuleCheck(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
 
+    def test_everyday_markdown_never_hides_a_hit(self):
+        for text in ("*{}*", "**{}**", "_{}_", "__{}__", "***{}***", "~~{}~~", "[{}](https://a.com)", "[{}][ref]",
+                     "<b>{}</b>", "({})", "{}, so", "{}.", "{}—so", "—{}", "{}/so", "{}-ish", "{}&nbsp;so", "{}[1]", "{}[^1]"):
+            self.assertEqual(self.found('Never use "very".', f"It is {text.format('very')} good"), ["very"], text)
+        for mark, rule in ((";", "Semicolons."), ("!", "Exclamation marks."), ("—", "Em dashes."), (":", "Colons.")):
+            for text in ("one{} two", "**one**{} two", "[one](u){} two", "[one][ref]{} two", "*one{}* two", "# one{} two",
+                         "- one{} two", "- [ ] one{} two", "1. one{} two", "| one{} two | b |", "one[1]{} two", "`x`{} two"):
+                self.assertEqual(self.found(rule, text.format(mark)), [mark], (rule, text))
+
     def test_inline_code_of_any_width_is_skipped(self):
         for text in ("Use ``a;b`` here.", "Use `` a`;b `` here.", "Use `a;b` here.", "Use ```a;b``` here."):
             self.assertEqual(self.found("Semicolons.", text), [], text)
@@ -407,6 +416,8 @@ class RuleCheck(unittest.TestCase):
         for text in ("at the **end of the day**", "*at the end* of the day", "at the _end_ of the day",
                      "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~"):
             self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
+        for mark in ("[1]", "[^1]", "[^note]", "[1](https://a.com)"):
+            self.assertEqual(self.found('Never use "very".', f"This is very{mark} good."), ["very"], mark)
         self.assertEqual(self.found('Never use "snake_case".', "Use snake_case here."), ["snake_case"])
 
     def test_noticed_once_is_not_a_rule(self):
@@ -419,6 +430,9 @@ class RuleCheck(unittest.TestCase):
         for nested in ("  - Evidence: writer said.", "    * **Evidence:** writer said."):
             res = voice_stats.broken_rules("a; b", f"## Never\n- Semicolons.\n{nested}\n- Em dashes.\n{nested}\n")
             self.assertEqual((len(res["checked"]), len(res["broken"])), (2, 1))
+        res = voice_stats.broken_rules("Evidence shows we delve.", '## Never\n- Never use "delve". Evidence: writer said.\n'
+                                       '- "Evidence". Evidence: writer said.\n')
+        self.assertEqual([hit["found"] for hit in res["broken"]], ["delve", "Evidence"])
         res = voice_stats.broken_rules("a; b", "## Never\nSemicolons. Evidence: writer said.\n")
         self.assertEqual(len(res["broken"]), 1)
         for rule in ("Semicolons (writer said)", 'Semicolons ("writer said")'):
