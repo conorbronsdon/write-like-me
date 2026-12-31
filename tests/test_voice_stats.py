@@ -361,6 +361,12 @@ class RuleCheck(unittest.TestCase):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found("Semicolons.", draft), [";"])
 
+    def test_a_confirmed_rule_is_never_dropped_for_its_layout(self):
+        for said in (" **Evidence:** writer said.", " evidence: Writer said."):
+            self.assertEqual(self.found("Semicolons.", "a; b", said=said), [";"])
+        res = voice_stats.broken_rules("a; b", "## Never\n- Semicolons (writer said)\n")
+        self.assertEqual(res["manual"], ["Semicolons (writer said)"])
+
     def test_numbered_rules_and_the_word_provisional(self):
         md = f"## Summary\n1. Never use semicolons.{self.SAID}\n2) Short words win.{self.SAID}\n"
         res = voice_stats.broken_rules("a; b", md)

@@ -453,8 +453,12 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             elif bullets:
                 bullets[-1] += " " + line
         for bullet in bullets:
-            rule, _, evidence = bullet.partition("Evidence:")
-            rule = rule.replace("*", "").strip()
+            bullet = bullet.replace("*", "")
+            rule, *rest = re.split(r"\bevidence\s*:", bullet, maxsplit=1, flags=re.I)
+            rule, evidence = rule.strip(), "".join(rest)
+            if not rest and CONFIRMED.search(QUOTED.sub("", rule)):
+                manual.append(rule)  # confirmed, but not laid out as a rule we can parse
+                continue
             # "writer said" settles it, even in a note that the rule was once provisional.
             provisional = (re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I)
                            and not re.search(r"writer said", evidence, re.I))
