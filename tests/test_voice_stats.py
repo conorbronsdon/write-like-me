@@ -398,6 +398,12 @@ class RuleCheck(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
 
+    def test_formatting_inside_a_phrase_does_not_hide_it(self):
+        for text in ("at the **end of the day**", "*at the end* of the day", "at the _end_ of the day",
+                     "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~"):
+            self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
+        self.assertEqual(self.found('Never use "snake_case".', "Use snake_case here."), ["snake_case"])
+
     def test_noticed_once_is_not_a_rule(self):
         res = voice_stats.broken_rules("a; b", "## Noticed once\n- Semicolons. Evidence: writer edited.\n")
         self.assertEqual((res["broken"], res["checked"], res["manual"]), ([], [], []))

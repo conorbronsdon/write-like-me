@@ -498,6 +498,8 @@ def broken_rules(draft: str, md: str) -> dict:
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
+    # Emphasis and link brackets go, so a phrase that is partly bold or linked still matches.
+    draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]*\])|(?<=\w)\]", "", draft)
     draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon
     broken: list[dict] = []
     quoted: list[dict] = []
