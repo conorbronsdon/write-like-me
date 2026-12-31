@@ -60,6 +60,10 @@
 <!-- Only after approval. Cite the edit count, register, and writer confirmation. -->
 - <preference and where it applies>. Evidence: writer edited <N of N pairs, measurement>, writer said <approved wording>.
 
+## Noticed once
+<!-- Changes the writer wasn't sure about. Don't apply these. Ask again if one repeats, then move it up or delete it. -->
+- <change>. Evidence: "<draft wording>" became "<sent wording>" (<piece, date>)
+
 ## Reference excerpts
 <!-- Evidence of style. Copy the habit; never reuse the sentences, facts or stories in new writing. -->
 ### <sample title>
