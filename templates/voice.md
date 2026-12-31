@@ -5,8 +5,10 @@
      (an edit pair from `voice_stats.py diff`), or "writer said".
      One register per file: name it voice.<register>.md when there are several. -->
 
-**Confidence:** high | medium | low (<why: sample count, word count, register mix>)
+**Confidence:** normal | low (<what the script reported, and why: sample count, word count, register mix>)
 **Samples:** <N> written pieces, <word count> words, <date range>; <N transcripts, used for word choice only, or "no transcripts">. Reference sample: <title>.
+**Sample files:** <paths, so a later session can reread them before drafting>
+**Reviewed by the writer:** <date, or "not yet; questions still open: ...">
 **Register:** <register name and who it is for: newsletter readers, engineers, clients, ...>
 **Edit pairs:** <N pairs of AI draft + sent version, or "none">
 **Blind test:** <"judge picked the real sample 1 of 3 trials; reason: ..." or "not run">
@@ -17,7 +19,7 @@
 2. <rhythm in one line, e.g. "Short punches between long explanations; spread 9.8 words.">
 3. <stance: how they handle certainty>
 4. <the habit that most marks their writing>
-5. <the absence most likely to be broken>
+5. <the absence most likely to be broken; mark it "provisional" until the writer confirms it>
 
 ## Measurements
 

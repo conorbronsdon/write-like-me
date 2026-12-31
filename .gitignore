@@ -16,3 +16,6 @@ private-key.json
 
 # Personal voice reports
 /voice-dashboard*.html
+
+# Built skill package
+/write-like-me.zip

@@ -69,4 +69,4 @@ The two fictional references total 365 words. The third essay is excluded from m
 
 The original itself falls outside three measured ranges. The generic edit misses six and the personalized edit misses four. Sentence length and paragraph length return to range, while sentence-length spread, first person and contractions move farther out. The validator also flags “Try defending any of it in a meeting” for review because the original states the negative explicitly. Check that rhetorical change with the writer.
 
-No human votes or comparative model runs are included. The test suite uses synthetic responses to verify scoring.
+No human votes are included. [A model-judged test](https://github.com/conorbronsdon/write-like-me/blob/main/docs/voice-test.md) against a plain prompt is reported separately. The test suite uses synthetic responses to verify scoring.

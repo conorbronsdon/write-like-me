@@ -19,7 +19,13 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 
 - `scripts/voice_dashboard.py` renders `scripts/dashboard.html` from shared measurement ranges. Keep draft text and source paths out of reports. See `tests/test_voice_dashboard.py`.
 
+- `docs/scripts.md` and `docs/substack.md` hold the command-line detail, `docs/voice-test.md` the model-judged test behind the README's "Does it work?". Change those numbers only with a new run, and keep the losses in.
+- `examples/status-meeting/` is an unedited run of the skill on the example samples, quoted in the README and charted in `docs/voice-check.png` (a crop of `voice_dashboard.py edited.md --before draft.md`). Redo all three together. Don't hand-edit the output.
+- `scripts/package.sh` builds the upload ZIP, and `.github/workflows/release-zip.yml` attaches it to each published release. The README links to it at `releases/latest/download/`. See `tests/test_first_use.py`.
+
 ## Rules
+
+- Keep the subagent request in SKILL.md's "Write and edit" short. Adding cautions to it made edits timid in testing; put checks in the repair steps instead.
 
 - Every profile rule needs evidence: a measurement, a quote, `writer edited`, or `writer said`. Do not add template sections that invite unbacked adjectives ("warm," "authoritative").
 - An absence seen only in samples is provisional until the writer confirms it. Do not promote it to a hard rule in tooling or templates.
