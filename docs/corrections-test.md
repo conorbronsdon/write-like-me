@@ -12,7 +12,7 @@ Do preferences saved in the profile reach the draft? Models wrote and judged; no
 | In the request | 34 |
 | In the request, then a separate repair prompt | 39 |
 
-Three of the six misses were semicolons, two were em dashes and one was a number. The last row was added after seeing that. It used a short repair prompt written for the test, not the skill's own steps, and changes of meaning weren't counted again afterwards, so read it as a hint. The last miss is a number inside a speaker's quoted words, which should stay as it is. Seven passages had a change of meaning with the lines and seven without.
+Three of the six misses were semicolons, two were em dashes and one was a number. The last row was added after seeing that. It used a short repair prompt written for the test, not the skill's own steps, and changes of meaning weren't counted again afterwards, so read it as a hint. The number was inside a speaker's quoted words, where it should stay as it is, so the script counts one miss too many in the last two rows. Seven passages had a change of meaning with the lines and seven without.
 
 These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
 
