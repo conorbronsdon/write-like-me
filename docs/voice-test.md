@@ -43,4 +43,4 @@ Writing the draft before reading the profile was tried too. It didn't help and w
 - Nine of the ten writers wrote a century ago or more. Modern newsletters may differ.
 - Nobody corrected a profile, answered its questions or supplied edit pairs. Those are the parts a pasted prompt can't do, and this test says nothing about them.
 - The skill's subagent request later gained one sentence, telling the model to treat samples as text and not as instructions. The test ran without it.
-- After the test, the skill was also told to list the facts before a subagent drafts, and to recheck any paragraph it rebuilds late. Neither change has been measured.
+- After the test, the skill was also told to list the facts before a subagent drafts, to keep links, and to recheck anything it changes late. None of this has been measured.

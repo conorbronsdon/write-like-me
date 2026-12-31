@@ -71,9 +71,11 @@ class Package(unittest.TestCase):
         bash = usable_bash()
         if os.name == "nt" and not bash:
             self.skipTest("needs Git Bash first on PATH")
+        # A throwaway commit of uncommitted edits, so the test packs the files being tested. Empty when clean.
+        edits = subprocess.run(["git", "stash", "create"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "write-like-me.zip"
-            subprocess.run([bash, str(ROOT / "scripts/package.sh"), "HEAD", str(out)], check=True, cwd=ROOT)
+            subprocess.run([bash, str(ROOT / "scripts/package.sh"), edits or "HEAD", str(out)], check=True, cwd=ROOT)
             with zipfile.ZipFile(out) as z:
                 names = set(z.namelist())
                 skill = z.read("write-like-me/SKILL.md").decode("utf-8")
