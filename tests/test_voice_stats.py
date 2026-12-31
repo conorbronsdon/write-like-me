@@ -378,7 +378,8 @@ class RuleCheck(unittest.TestCase):
             self.assertEqual(self.found("Semicolons.", draft), [])
             self.assertEqual(self.found("Colons.", draft), [])
         self.assertEqual(self.found("Semicolons.", "[^1]: One; two."), [";"])
-        self.assertEqual(self.found("Exclamation marks.", "We won![1]"), ["!"])
+        for text in ("We won![1]", "We won![1](https://a.com)", "We won![1][ref]", "**We won!**[1](https://a.com)", "We won! ![alt](a.png)"):
+            self.assertEqual(self.found("Exclamation marks.", text), ["!"], text)
         self.assertEqual(self.found("Exclamation marks.", "![alt](a.png) ![alt][ref]"), [])
 
     def test_punctuation_after_a_url_counts_and_inside_one_does_not(self):
