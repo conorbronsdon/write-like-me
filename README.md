@@ -82,7 +82,7 @@ Collect 3 to 10 pieces you wrote yourself, 1,500 words or more in total, all one
 | "Draft the launch post in my voice." | A new draft, with a list of anything still off |
 | "Edit this so it sounds like me." | Your words and rhythm, with the facts and caveats kept |
 | "Does this sound like me?" | Where it drifts and why, with no rewriting |
-| "Here's what I sent." | The one or two changes that look like you, and a question: always, or just this time? |
+| "Here's what I sent." | The one or two changes that look like you, and a question: always, just this time, or not sure? |
 | "What do I keep changing in my drafts?" | A rule to approve, found in your own edits |
 | "I'd never open with a question. Fix that." | One change to the profile, tested on a paragraph |
 

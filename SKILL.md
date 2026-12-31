@@ -40,7 +40,7 @@ If the person pastes text, save each piece as its own file before you measure it
 - `write` (default once a profile exists): draft new text in the profile's voice.
 - `edit`: rewrite existing text into the voice. Keep every fact, claim, and caveat.
 - `check`: compare a draft to the profile and report where it drifts. Do not rewrite unless asked.
-- `learn`: compare a draft with the version the writer sent, one pair or many. Ask whether each change is a rule, and save only what they confirm.
+- `learn`: compare a draft with the version the writer sent, one pair or many. Ask whether each change is a rule. Save the ones they confirm, and note the ones they're unsure of without applying them.
 - `refine`: fix one thing the profile gets wrong, test the fix on one paragraph, and log it. Use it after a draft misses, instead of recalibrating.
 
 Look for an existing profile first: `voice.md` or `voice.<register>.md` in the current project, then the same names in `~/.config/write-like-me/`. If there are several, pick the one whose register matches the task (a LinkedIn post uses `voice.linkedin.md`), or ask. If none exists and the user asks to write or edit, offer to calibrate first. Without a profile, say that the output is a generic edit, not their voice.
@@ -200,8 +200,8 @@ Use this when the writer pastes or points to what they sent after you drafted so
 
 1. Compare it with the draft you gave them. If that isn't in this conversation, ask for it. With the script, `diff draft.md sent.md` shows which measures moved.
 2. Set aside changes that aren't voice: corrected facts, new information, cuts for length, formatting, a different reader.
-3. Show the one or two strongest changes that are left, each with their words beside yours, and ask about each: "You changed 'We are pleased to share' to 'Here's'. Always, just this time, or not sure?" If nothing is left, say the edits look specific to this piece and stop.
-4. **Always:** agree on the wording and where it applies, then add it to Learned preferences with the evidence `writer said` and the date. Put exact words in quotes: `Never use "leverage"`. A rule that bans something goes under Never instead, whichever way they said it. Add a dated line to the change log. **Just this time:** save nothing. **Not sure:** add it under Noticed once, with both versions quoted. If it turns up again, ask again and say it's the second time.
+3. Show the one or two strongest changes that are left, each with their words beside yours, and ask about each: "You changed 'We are pleased to share' to 'Here's'. Always, just this time, or not sure?" If nothing changed, say it went out as written and stop. If nothing is left, say the edits look specific to this piece and stop.
+4. **Always:** agree on the wording and where it applies, then add it to Learned preferences with the evidence `writer said` and the date. Put exact words in quotes: `Never use "leverage"`. A rule that bans something goes under Never instead, whichever way they said it. If the same thing is already listed under Probably never or Noticed once, move it instead of adding a second line. Add a dated line to the change log. **Just this time:** save nothing. **Not sure:** add it under Noticed once, with both versions quoted, and tell them it's noted but not applied. If it turns up again, ask again and say it's the second time.
 
 Don't save a rule they haven't answered about. If a new rule contradicts an old one, show both, ask which wins, and move the loser to the change log. A draft they approve without changes is good news, not a sample: it's your writing, and learning from it would teach the profile to sound like you.
 
