@@ -4,15 +4,15 @@ Do preferences saved in the profile reach the draft? Models wrote and judged; no
 
 ## Results
 
-**Corrections mostly reach the draft, and the repair step catches nearly all the rest.**
+**Telling the subagent about them helps a lot, but it missed the pass mark of 36.**
 
 | | Preferences followed, of 40 |
 |---|---:|
 | Not in the request, as in 0.4.0 | 20 |
 | In the request | 34 |
-| In the request, then repaired | 39 |
+| In the request, then a separate repair prompt | 39 |
 
-The request alone missed the pass mark of 36. Three of the six misses were semicolons, two were em dashes and one was a number. The repair row was added after seeing that, because the skill always repairs a draft before returning it. The last miss is a number inside a speaker's quoted words, which should stay as it is. Seven passages had a change of meaning with the lines and seven without.
+Three of the six misses were semicolons, two were em dashes and one was a number. The last row was added after seeing that. It used a short repair prompt written for the test, not the skill's own steps, and changes of meaning weren't counted again afterwards, so read it as a hint. The last miss is a number inside a speaker's quoted words, which should stay as it is. Seven passages had a change of meaning with the lines and seven without.
 
 These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
 
