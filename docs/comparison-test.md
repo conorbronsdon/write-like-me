@@ -17,6 +17,7 @@ Why isn't clear, and the test didn't check. One guess: some of the lines describ
 
 ## What it can't show
 
+- **It ran a simpler version of the step.** One model read the attempts and picked the habits. It didn't run the `overlap` and `diff` checks, and nothing confirmed that each habit met the step's evidence rule. The model also saw all four samples together, so it could have counted the piece being compared as support. The full step might do better or worse.
 - Twenty votes on ten passages is a small test, and two votes on one passage aren't independent. It could miss a small gain.
 - The writers worked a century ago, and the model may know these books.
 - Codex (`gpt-6.1-terra`) wrote every draft, at low effort. Another model may do better or worse.
