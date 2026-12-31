@@ -208,7 +208,7 @@ Use this when a draft missed and the writer can say how ("too formal," "I'd neve
 1. Find the cause in the profile: a rule that is missing, wrong, or too loose. Name it.
 2. Propose one change, with its evidence: `writer said`, an edit pair, or a quote from the samples.
 3. Rewrite one paragraph of the missed draft under the changed rule, and show the before and after.
-4. If the writer approves, update `voice.md` and add a dated line to its change log. If not, ask what is still off and try again, at most twice.
+4. If the writer approves, update `voice.md` and add a dated line to its change log. When they confirm something listed under Probably never, move it to Never with the evidence `writer said`. If not, ask what is still off and try again, at most twice.
 
 Change one rule per refine. If the profile needs more than three changes at once, recalibrate instead. Keep the profile under 200 lines: when a new rule pushes it over, merge or cut an older one, and say which.
 
