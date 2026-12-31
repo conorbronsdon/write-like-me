@@ -462,7 +462,7 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             label = re.search(r"\bevidence\s*:", QUOTED.sub(lambda m: " " * len(m.group()), bullet), re.I)
             rule = bullet[:label.start()].strip() if label else bullet.strip()
             evidence = bullet[label.end():] if label else ""
-            if not label and CONFIRMED.search(QUOTED.sub("", rule)):
+            if not label and CONFIRMED.search(rule):
                 manual.append(rule)  # confirmed, but not laid out as a rule we can parse
                 continue
             if not rule or rule.startswith("<") or not CONFIRMED.search(evidence):
@@ -842,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
             return int(bool(found))
         if args.cmd == "rules":
             draft = read(args.draft)
-            if not re.search(r"\w", prose(draft)):  # any script, not only Latin
+            if not re.search(r"\w", draft):  # any script, and headings count
                 raise ValueError(f"no words in {args.draft}")
             res = broken_rules(draft, read(args.voice))
             if args.json:

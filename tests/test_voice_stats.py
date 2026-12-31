@@ -389,11 +389,11 @@ class RuleCheck(unittest.TestCase):
         for draft in (f"Visit {url} now.", f"Visit [it]({url}) now.", f"Visit [it]({url}).", f"({url})", f"<{url}>"):
             self.assertEqual(self.found("Semicolons.", draft), [], draft)
 
-    def test_a_draft_in_another_script_is_checked(self):
+    def test_any_script_and_a_lone_heading_are_checked(self):
         with tempfile.TemporaryDirectory() as d:
             draft, voice = Path(d, "d.md"), Path(d, "v.md")
             voice.write_text("## Never\n- Em dashes. Evidence: writer said.\n", encoding="utf-8")
-            for text, code in (("今日は雨—明日は晴れ。", 1), ("今日は雨。", 0), ("...", 2)):
+            for text, code in (("今日は雨—明日は晴れ。", 1), ("今日は雨。", 0), ("# Rain—wind", 1), ("...", 2)):
                 draft.write_text(text, encoding="utf-8")
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
@@ -405,8 +405,8 @@ class RuleCheck(unittest.TestCase):
     def test_a_confirmed_rule_is_never_dropped_for_its_layout(self):
         for said in (" **Evidence:** writer said.", " evidence: Writer said."):
             self.assertEqual(self.found("Semicolons.", "a; b", said=said), [";"])
-        res = voice_stats.broken_rules("a; b", "## Never\n- Semicolons (writer said)\n")
-        self.assertEqual(res["manual"], ["Semicolons (writer said)"])
+        for rule in ("Semicolons (writer said)", 'Semicolons ("writer said")'):
+            self.assertEqual(voice_stats.broken_rules("a; b", f"## Never\n- {rule}\n")["manual"], [rule])
 
     def test_numbered_rules_and_the_word_provisional(self):
         md = f"## Summary\n1. Never use semicolons.{self.SAID}\n2) Short words win.{self.SAID}\n"
