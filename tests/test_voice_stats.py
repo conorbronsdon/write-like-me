@@ -362,10 +362,24 @@ class RuleCheck(unittest.TestCase):
                 self.assertEqual(self.found("Semicolons.", draft), [";"])
 
     def test_a_provisional_rule_the_writer_spoke_to_is_left_to_a_reader(self):
-        for note in ("writer said they were unsure; provisional.", "writer said, once provisional."):
+        for note in ("writer said they were unsure; provisional.", "writer said, once provisional.",
+                     "writer edited 2 of 2; no longer provisional."):
             res = voice_stats.broken_rules("a; b", f"## Never\n- Semicolons. Evidence: {note}\n")
             self.assertEqual((res["broken"], res["checked"]), ([], []))
             self.assertEqual(res["manual"], [f"Semicolons. Evidence: {note}"])
+
+    def test_quoted_terms_keep_their_edges(self):
+        self.assertEqual(self.found('Never use "C++".', "We ship C++11. We like C++."), ["C++"])
+        self.assertEqual(self.found('Never use "@handle".', "me@handle or @handle"), ["@handle"])
+        self.assertEqual(self.found('Never use the word "evidence:".', "The evidence: none."), ["evidence:"])
+
+    def test_link_targets_are_skipped_but_not_the_prose_beside_them(self):
+        for draft in ("[doc]: ./a;b", "[mail]: mailto:me@example.com", "Write to <mailto:a;b@example.com>."):
+            self.assertEqual(self.found("Semicolons.", draft), [])
+            self.assertEqual(self.found("Colons.", draft), [])
+        self.assertEqual(self.found("Semicolons.", "[^1]: One; two."), [";"])
+        self.assertEqual(self.found("Exclamation marks.", "We won![1]"), ["!"])
+        self.assertEqual(self.found("Exclamation marks.", "![alt](a.png) ![alt][ref]"), [])
 
     def test_noticed_once_is_not_a_rule(self):
         res = voice_stats.broken_rules("a; b", "## Noticed once\n- Semicolons. Evidence: writer edited.\n")
@@ -395,7 +409,6 @@ class RuleCheck(unittest.TestCase):
     def test_only_confirmed_rules_count(self):
         self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: absent from 5 of 5."), [])
         self.assertEqual(self.found("Never use semicolons.", "a; b", heading="Probably never"), [])
-        self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: writer edited 2 of 2, provisional."), [])
 
     def test_other_headings_count_but_the_change_log_does_not(self):
         rule = "Never use semicolons."

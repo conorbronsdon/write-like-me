@@ -116,7 +116,8 @@ CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|`[^`\n]*
 # Markdown that isn't the writer's prose: table rulers, link labels, image marks,
 # and block quotes with the lines Markdown folds into them.
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
-             re.compile(r"(?m)^[ ]{0,3}\[[^\]\n]+\]:"), re.compile(r"!(?=\[)"),
+             re.compile(r"(?m)^[ ]{0,3}\[(?!\^)[^\]\n]+\]:.*$"), re.compile(r"(?m)^[ ]{0,3}\[\^[^\]\n]+\]:"),
+             re.compile(r"!(?=\[[^\]\n]*\][(\[])"), re.compile(r"<[a-z][a-z0-9+.-]*:[^\s<>]*>", re.I),
              re.compile(r"(?m)^[ ]{0,3}>.*(?:\n(?![ \t]*(?:$|[#`~]|[-*+] |\d+[.)] )).+)*")]
 BANNED_MARKS = [
     (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
@@ -454,18 +455,18 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
                 bullets[-1] += " " + line
         for bullet in bullets:
             bullet = bullet.replace("*", "")
-            rule, *rest = re.split(r"\bevidence\s*:", bullet, maxsplit=1, flags=re.I)
-            rule, evidence = rule.strip(), "".join(rest)
-            if not rest and CONFIRMED.search(QUOTED.sub("", rule)):
+            # Blank out quoted wording first: a ban may quote the word "evidence:".
+            label = re.search(r"\bevidence\s*:", QUOTED.sub(lambda m: " " * len(m.group()), bullet), re.I)
+            rule = bullet[:label.start()].strip() if label else bullet.strip()
+            evidence = bullet[label.end():] if label else ""
+            if not label and CONFIRMED.search(QUOTED.sub("", rule)):
                 manual.append(rule)  # confirmed, but not laid out as a rule we can parse
                 continue
             if not rule or rule.startswith("<") or not CONFIRMED.search(evidence):
                 continue
-            if re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I):
-                # "Writer said they were unsure" and "once provisional, writer said yes"
-                # look alike here, so a reader decides.
-                if re.search(r"writer said", evidence, re.I):
-                    manual.append(bullet.strip())
+            if re.search(r"\bprovisional\b", evidence, re.I):
+                # "Provisional" and "no longer provisional" look alike here, so a reader decides.
+                manual.append(bullet.strip())
                 continue
             ban = BAN.fullmatch(rule)
             terms = [t.strip("“”\" ") for t in QUOTED.findall(rule)]
@@ -478,7 +479,9 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             for term in terms:
                 words = re.escape(term.replace("’", "'"))
                 words = words.replace("'", "['’]").replace("\\ ", r"\s+")
-                patterns.append(re.compile(rf"(?:(?<!\w)|(?=\W)){words}(?:(?!\w)|(?<=\W))", re.I))
+                # A mark such as "..." may touch a word; "C++" may not match inside "C++11".
+                edges = (r"(?<!\w)", r"(?!\w)") if re.search(r"\w", term) else ("", "")
+                patterns.append(re.compile(words.join(edges), re.I))
             checks.append((rule, patterns))
     return checks, manual
 
