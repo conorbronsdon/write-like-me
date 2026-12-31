@@ -36,6 +36,22 @@ Writing the draft before reading the profile was tried too. It didn't help and w
 - **Models.** Claude Sonnet wrote and edited. Claude Opus judged voice and counted changes of meaning. Both ran at low effort with tools off, so the measuring scripts weren't used.
 - **Plain prompt.** The one in the [benchmark guide](../BENCHMARK.md#test-against-a-strong-plain-prompt), with the same four samples.
 
+## Without a subagent, second test
+
+The skill does worse where it can't start a subagent. Two fixes were compared on ten passages by five other writers (A. A. Milne, Max Beerbohm, Hilaire Belloc, Heywood Broun and A. G. Gardiner). Codex (`gpt-6.1-terra`) wrote and judged, and no pass mark was set beforehand.
+
+| Comparison | Blind votes, of 20 |
+|---|---:|
+| Fresh context preferred to the skill drafting in the same chat | 17 |
+| "Write it all first, then check" preferred to the skill as it was | 12 |
+
+| Changes of meaning, before any repair of the fresh draft | Passages, of ten | Total |
+|---|---:|---:|
+| Fresh context | 7 | 26 |
+| Skill in the same chat | 8 | 16 |
+
+A fresh context is a new conversation that holds only the samples, the short request and the draft. That is what a new chat gives you, so the skill now offers a prompt to paste into one. The order of the steps made little difference, so that change was dropped. The fresh drafts changed the meaning more often in total, which is why the skill checks them when you bring them back. The checked version wasn't measured here.
+
 ## What it can't show
 
 - Model judges may reward showy imitation. Several of the plain prompt's extra meaning changes were flourishes the draft didn't contain, such as "It is a hopeful errand!".
