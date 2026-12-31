@@ -2,6 +2,22 @@
 
 Two checks on changes to the drafting request. Models wrote and judged; no people took part.
 
+## Results
+
+**1. Corrections mostly reach the draft, and the repair step catches nearly all the rest.**
+
+| | Preferences followed, of 40 |
+|---|---:|
+| Not in the request, as in 0.4.0 | 20 |
+| In the request | 34 |
+| In the request, then repaired | 39 |
+
+The request alone missed the pass mark of 36. Four of the six misses were semicolons. The repair row was added after seeing that, because the skill always repairs a draft before returning it. The last miss is a number inside a speaker's quoted words, which should stay as it is. Seven passages had a change of meaning with the lines and seven without.
+
+**2. The writer's opening just reached its mark.** All ten survived word for word. The rest of the draft was preferred 13 times out of 20 when the writer had supplied the opening. That is the minimum set beforehand, from one judge, and luck could explain it, so the README makes no claim about it.
+
+These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
+
 ## Plan, committed before the run
 
 Same writers, samples, references and neutral drafts as the learn-by-comparison test: ten passages from A. A. Milne, Max Beerbohm, Hilaire Belloc, Heywood Broun and A. G. Gardiner.

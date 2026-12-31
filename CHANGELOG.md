@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. See `docs/corrections-test.md`.
+- `learn` works from a single version you sent. It shows the one or two changes that look like your voice and asks whether each is a rule. It saves nothing you haven't confirmed, except a change you're unsure about, which goes under "Noticed once" and isn't applied.
+- You can write the opening yourself. The skill keeps it word for word and continues from there.
+
 ## 0.4.0 (2026-12-31)
 
 - **Changed:** `write` and `edit` draft from your samples instead of from the profile alone. A subagent writes the draft from two to four samples and a short request, then the skill repairs changed meaning, broken rules and copied lines. Without a subagent, the skill rebuilds each paragraph from its facts instead of patching the original. In a blind model-judged test the new edits were preferred to 0.3.0's 18 times out of 20. They still lost to a plain prompt on voice, 15 to 5, with fewer changes of meaning. See `docs/voice-test.md`.
