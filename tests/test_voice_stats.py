@@ -340,7 +340,7 @@ class RuleCheck(unittest.TestCase):
 
     def test_only_confirmed_rules_count(self):
         self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: absent from 5 of 5."), [])
-        self.assertEqual(self.found("Semicolons.", "a; b", heading="Probably never (provisional)"), [])
+        self.assertEqual(self.found("Never use semicolons.", "a; b", heading="Probably never"), [])
         self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: writer edited 2 of 2, provisional."), [])
 
     def test_other_headings_count_but_the_change_log_does_not(self):
@@ -349,7 +349,8 @@ class RuleCheck(unittest.TestCase):
         self.assertEqual(self.found(rule, "a; b", heading="Change log"), [])
 
     def test_a_preference_is_a_ban_only_when_it_says_so(self):
-        self.assertEqual(self.found("Use semicolons.", "a; b", heading="Learned preferences"), [])
+        for rule in ("Use semicolons.", "Semicolons."):
+            self.assertEqual(self.found(rule, "a; b", heading="Learned preferences"), [])
         self.assertEqual(self.found("Never use semicolons.", "a; b", heading="Learned preferences"), [";"])
 
     def test_rules_it_cannot_check_are_listed_not_guessed(self):
