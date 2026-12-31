@@ -118,6 +118,9 @@ CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|`[^`\n]*
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
              re.compile(r"(?m)^[ ]{0,3}\[(?!\^)[^\]\n]+\]:.*$"), re.compile(r"(?m)^[ ]{0,3}\[\^[^\]\n]+\]:"),
              re.compile(r"!(?=\[[^\]\n]*\][(\[])"), re.compile(r"<[a-z][a-z0-9+.-]*:[^\s<>]*>", re.I),
+             # Link targets, then bare URLs up to the punctuation of the sentence around them.
+             re.compile(r"(?<=\])\([^)\n]*\)"),
+             re.compile(r"https?://[^\s—]+?(?=[^\w\s/]{0,9}(?:[\s—]|$))"),
              re.compile(r"(?m)^[ ]{0,3}>.*(?:\n(?![ \t]*(?:$|[#`~]|[-*+] |\d+[.)] )).+)*")]
 BANNED_MARKS = [
     (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
@@ -839,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
             return int(bool(found))
         if args.cmd == "rules":
             draft = read(args.draft)
-            if not plain_words(prose(draft)):
+            if not re.search(r"\w", prose(draft)):  # any script, not only Latin
                 raise ValueError(f"no words in {args.draft}")
             res = broken_rules(draft, read(args.voice))
             if args.json:

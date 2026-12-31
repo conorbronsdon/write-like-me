@@ -381,6 +381,23 @@ class RuleCheck(unittest.TestCase):
         self.assertEqual(self.found("Exclamation marks.", "We won![1]"), ["!"])
         self.assertEqual(self.found("Exclamation marks.", "![alt](a.png) ![alt][ref]"), [])
 
+    def test_punctuation_after_a_url_counts_and_inside_one_does_not(self):
+        url = "https://example.com/a;b"
+        self.assertEqual(self.found("Semicolons.", f"Visit {url}; then leave."), [";"])
+        self.assertEqual(self.found("Exclamation marks.", f"Visit {url}!"), ["!"])
+        self.assertEqual(self.found("Em dashes.", f"Visit {url}—then leave."), ["—"])
+        for draft in (f"Visit {url} now.", f"Visit [it]({url}) now.", f"Visit [it]({url}).", f"({url})", f"<{url}>"):
+            self.assertEqual(self.found("Semicolons.", draft), [], draft)
+
+    def test_a_draft_in_another_script_is_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            draft, voice = Path(d, "d.md"), Path(d, "v.md")
+            voice.write_text("## Never\n- Em dashes. Evidence: writer said.\n", encoding="utf-8")
+            for text, code in (("今日は雨—明日は晴れ。", 1), ("今日は雨。", 0), ("...", 2)):
+                draft.write_text(text, encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
+
     def test_noticed_once_is_not_a_rule(self):
         res = voice_stats.broken_rules("a; b", "## Noticed once\n- Semicolons. Evidence: writer edited.\n")
         self.assertEqual((res["broken"], res["checked"], res["manual"]), ([], [], []))
