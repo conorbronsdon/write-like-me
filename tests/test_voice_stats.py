@@ -343,6 +343,12 @@ class RuleCheck(unittest.TestCase):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found(rule, draft), [])
 
+    def test_a_hit_inside_quotes_is_listed_apart(self):
+        for draft in ('We call it "leverage" here.', "We call it ‘leverage’ here.", "We call it 'leverage' here."):
+            with self.subTest(draft=draft):
+                res = voice_stats.broken_rules(draft, f'## Never\n- "leverage".{self.SAID}\n')
+                self.assertEqual((res["broken"], [q["found"] for q in res["quoted"]]), ([], ["leverage"]))
+
     def test_prose_near_a_lookalike_is_still_checked(self):
         for draft in ("We shipped R&D; they cheered.", "He is 5'11\" tall; she is 5'6\" tall.",
                       "It's late; the dogs' bowl is empty.", "Get 'em; it's the dogs' turn.",

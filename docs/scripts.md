@@ -139,7 +139,7 @@ To find where a draft breaks a rule you confirmed, check it against `voice.md`:
 python3 scripts/voice_stats.py rules draft.md voice.md
 ```
 
-It reads every section except Probably never and the change log, and only rules with "writer said" or "writer edited" as evidence. It can check em dashes, semicolons, colons, exclamation marks, ellipses, and exact wording in double quotes, such as `Never use the word "leverage"`. It doesn't match other forms, so list "leveraging" too if you mean it. Quoted speech, block quotes and code are left alone, and so is a colon between two digits, as in 3:30. A rule with a condition, such as "no exclamation marks except in greetings", is listed for you to check by reading. It exits 1 if it finds a break.
+It reads every section except Probably never and the change log, and only rules with "writer said" or "writer edited" as evidence. It can check em dashes, semicolons, colons, exclamation marks, ellipses, and exact wording in double quotes, such as `Never use the word "leverage"`. It doesn't match other forms, so list "leveraging" too if you mean it. It skips block quotes, code, and a colon between two digits, as in 3:30. A hit inside quotation marks is listed separately and doesn't count as a break, since it may be someone else's words. A rule with a condition, such as "no exclamation marks except in greetings", is listed for you to check by reading. It exits 1 if it finds a break.
 
 To have avoid-ai-writing enforce your profile, export it as a `--style` config. Em dashes, semicolons, or colons you confirmed you never use become hard `"never"` rules there; absences seen only in your samples are left out.
 

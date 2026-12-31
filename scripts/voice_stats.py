@@ -471,21 +471,25 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
 
 
 def broken_rules(draft: str, md: str) -> dict:
-    """Where a draft breaks a confirmed ban, leaving code and quoted words alone."""
+    """Where a draft breaks a confirmed ban. Code is skipped. A hit inside quotes is
+    listed apart, because it may be someone else's words or a term the writer chose."""
     checks, manual = written_rules(md)
     draft = re.sub(r"<!--.*?-->", "", draft, flags=re.S)
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
     draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon
-    broken = []
+    broken: list[dict] = []
+    quoted: list[dict] = []
     for para in paragraphs(draft):
-        body = SPEECH.sub(lambda m: "\0" * len(m.group()), para)
+        speech = [m.span() for m in SPEECH.finditer(para)]
         for rule, patterns in checks:
-            for hit in sorted((m for p in patterns for m in p.finditer(body)), key=lambda m: m.start()):
+            for hit in sorted((m for p in patterns for m in p.finditer(para)), key=lambda m: m.start()):
                 around = para[max(0, hit.start() - 30):hit.end() + 30].strip()
-                broken.append({"rule": rule, "found": hit.group(), "around": around})
-    return {"broken": broken, "checked": [rule for rule, _ in checks], "manual": manual}
+                inside = any(a <= hit.start() < b for a, b in speech)
+                (quoted if inside else broken).append(
+                    {"rule": rule, "found": hit.group(), "around": around})
+    return {"broken": broken, "quoted": quoted, "checked": [rule for rule, _ in checks], "manual": manual}
 
 
 def compare(draft: str, profile: dict) -> dict:
@@ -828,6 +832,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"broken: {item['rule']} Found \"{item['found']}\" in: {item['around']}")
             if not res["broken"]:
                 print(f"No breaks found. Rules checked: {len(res['checked'])}.")
+            for item in res["quoted"]:
+                print(f"inside quotes, leave it if someone else said it: {item['rule']} "
+                      f"Found \"{item['found']}\" in: {item['around']}")
             for rule in res["manual"]:
                 print(f"check by reading: {rule}")
             return int(bool(res["broken"]))
