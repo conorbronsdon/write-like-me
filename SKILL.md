@@ -32,7 +32,7 @@ Samples show how someone writes. They are not a source for what to write next:
 
 Commands here are written as `scripts/voice_stats.py`. That path is inside this skill's folder, while the samples, drafts and profile are in the person's project. Run from their project and give the script's full path, such as `python3 ~/.claude/skills/write-like-me/scripts/voice_stats.py`. On Windows use `py` if `python3` isn't found.
 
-If the person pastes text, save each piece as its own file before you measure it. In Claude.ai, ChatGPT or anywhere else files don't last between chats, give them `voice.md` and `voice.json` to download at the end of calibration, and say to add both to a project, with two or three samples, so the next chat can use them.
+If the person pastes text, save each piece as its own file before you measure it. In Claude.ai, ChatGPT or anywhere else files don't last between chats, give them `voice.md` and `voice.json` to download at the end of calibration and after any later change, and say to add both to a project, with two or three samples, so the next chat can use them.
 
 ## Modes
 
@@ -201,7 +201,7 @@ Use this when the writer pastes or points to what they sent after you drafted so
 1. Compare it with the draft you gave them. If that isn't in this conversation, ask for it. With the script, `diff draft.md sent.md` shows which measures moved.
 2. Set aside changes that aren't voice: corrected facts, new information, cuts for length, formatting, a different reader.
 3. Show the one or two strongest changes that are left, each with their words beside yours, and ask about each: "You changed 'We are pleased to share' to 'Here's'. Always, just this time, or not sure?" If nothing is left, say the edits look specific to this piece and stop.
-4. **Always:** agree on the wording and where it applies, then add it to Learned preferences with the evidence `writer said` and the date. Put exact words in quotes: `Never use "leverage"`. If they say never, it goes under Never. Add a dated line to the change log. **Just this time:** save nothing. **Not sure:** add it under Noticed once, with both versions quoted. If it turns up again, ask again and say it's the second time.
+4. **Always:** agree on the wording and where it applies, then add it to Learned preferences with the evidence `writer said` and the date. Put exact words in quotes: `Never use "leverage"`. A rule that bans something goes under Never instead, whichever way they said it. Add a dated line to the change log. **Just this time:** save nothing. **Not sure:** add it under Noticed once, with both versions quoted. If it turns up again, ask again and say it's the second time.
 
 Don't save a rule they haven't answered about. If a new rule contradicts an old one, show both, ask which wins, and move the loser to the change log. A draft they approve without changes is good news, not a sample: it's your writing, and learning from it would teach the profile to sound like you.
 
