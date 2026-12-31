@@ -1,6 +1,6 @@
 # Learn-by-comparison test, December 2026
 
-Does telling the drafting subagent what a model misses about a writer make its draft sound more like them? **Not in this test, so the skill doesn't do it.** Models judged, not people.
+Does telling the drafting subagent what a model misses about a writer make its draft sound more like them? **The test didn't meet its pass mark, so the skill doesn't do it.** Models judged, not people.
 
 ## Result
 
