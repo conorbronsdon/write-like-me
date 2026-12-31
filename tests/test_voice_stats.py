@@ -320,6 +320,7 @@ class RuleCheck(unittest.TestCase):
                 ("Em dashes.", "It rained — we left.", "—"),
                 ("Em dashes.", "It rained -- we left.", "--"),
                 ("**Colons.**", "One thing: rain.", ":"),
+                ("Colons.", "Rules:3 of them.", ":"),
                 ("Exclamation marks.", "It rained!", "!"),
                 ("Ellipses.", "It rained...", "..."),
                 ('The word "leverage".', "We Leverage rain.", "Leverage"),
@@ -335,7 +336,8 @@ class RuleCheck(unittest.TestCase):
                       "| a | b |\n|:--|--:|\n| c | d |", "<!-- a; b -->\nWe left.", "AT&amp;T called.",
                       "---\ntitle: Notes; more\n---\n\nWe left.", "![Chart](c.png) shows it.",
                       "See [docs].\n\n[docs]: https://a.b", "'Stop; now,' she said.",
-                      "‘Don’t; now,’ she said.", "> Someone said this\ncontinues; here\n\nWe left."):
+                      "‘Don’t; now,’ she said.", "> Someone said this\ncontinues; here\n\nWe left.",
+                      "'" + "It rained and " * 100 + "stopped; now,' she said."):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found(rule, draft), [])
 

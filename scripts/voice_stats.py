@@ -111,7 +111,7 @@ QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
 # an inch sign, and 'tis, 'em and '90s don't open a quote. The length limit keeps
 # a page of stray marks fast.
 SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
-                    r"(?=\S).{1,600}?['’](?!\w)", re.I)
+                    r"(?=\S).{1,3000}?['’](?!\w)", re.I)
 # Markdown that isn't the writer's prose: table rulers, link labels, image marks,
 # and block quotes with the lines Markdown folds into them.
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
@@ -120,7 +120,7 @@ NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
 BANNED_MARKS = [
     (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
     (NEVER_MARKS["semicolons"], re.compile(r";")),
-    (NEVER_MARKS["colons"], re.compile(r":(?!\d)")),
+    (NEVER_MARKS["colons"], re.compile(r"(?<!\d):|:(?!\d)")),
     (re.compile(r"\bexclamation (?:marks?|points?)\b", re.I), re.compile(r"!")),
     (re.compile(r"\bellips[ei]s\b", re.I), re.compile(r"…|\.{3,}")),
 ]
