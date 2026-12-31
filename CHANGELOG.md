@@ -3,6 +3,7 @@
 ## 0.4.0 (unreleased)
 
 - **Changed:** `write` and `edit` draft from your samples instead of from the profile alone. A subagent writes the draft from two to four samples and a short request, then the skill repairs changed meaning, broken rules and copied lines. Without a subagent, the skill rebuilds each paragraph from its facts instead of patching the original. In a blind model-judged test the new edits were preferred to 0.3.0's 18 times out of 20. They still lost to a plain prompt on voice, 15 to 5, with fewer changes of meaning. See `docs/voice-test.md`.
+- The skill lists the facts before anything is drafted and checks every draft against that list, including one a subagent wrote. A paragraph rebuilt late goes through the checks again.
 - The profile records where your samples are, whether you've reviewed it, and which summary lines are still provisional.
 - The skill says where to run its scripts from. The commands failed as written when the samples weren't in the skill's own folder.
 - In Claude.ai and ChatGPT, the skill gives you the profile to download and says how to keep it for later chats.

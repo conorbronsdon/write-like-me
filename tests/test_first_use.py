@@ -1,5 +1,8 @@
 """What a new user hits first: readable check output and a skill package that uploads."""
+import os
+import posixpath
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -52,21 +55,40 @@ class CheckNotes(Cli):
         self.assertNotIn("low-confidence profile", out)
 
 
+def usable_bash():
+    """On Windows, "bash" can be the WSL launcher, which can't open a Windows path. Only Git's will do."""
+    bash = shutil.which("bash")
+    if bash and os.name == "nt":
+        kind = subprocess.run([bash, "-c", "uname -s"], capture_output=True, text=True, errors="replace").stdout
+        return bash if kind.startswith(("MINGW", "MSYS")) else None
+    return bash
+
+
 class Package(unittest.TestCase):
-    """The ZIP must hold one folder named after the skill, with every file SKILL.md points to."""
+    """The ZIP must hold one folder named after the skill, with every file its Markdown points to."""
 
     def test_zip_layout_and_references(self):
+        bash = usable_bash()
+        if os.name == "nt" and not bash:
+            self.skipTest("needs Git Bash first on PATH")
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "write-like-me.zip"
-            subprocess.run(["bash", str(ROOT / "scripts/package.sh"), "HEAD", str(out)], check=True, cwd=ROOT)
+            subprocess.run([bash, str(ROOT / "scripts/package.sh"), "HEAD", str(out)], check=True, cwd=ROOT)
             with zipfile.ZipFile(out) as z:
                 names = set(z.namelist())
                 skill = z.read("write-like-me/SKILL.md").decode("utf-8")
+                pages = {n: z.read(n).decode("utf-8") for n in names if n.endswith(".md")}
         self.assertEqual({n.split("/")[0] for n in names}, {"write-like-me"})
         self.assertIn("name: write-like-me\n", skill)
         refs = set(re.findall(r"\]\(((?!http|#)[^)]+)\)", skill)) | set(re.findall(r"\bscripts/\w+\.py\b", skill))
         self.assertIn("templates/voice.md", refs)
         self.assertEqual({r for r in refs if f"write-like-me/{r}" not in names}, set())
+        links = {(page, target.split("#")[0]) for page, text in pages.items()
+                 for target in re.findall(r"""(?:\]\(|(?:src|href)=")((?!https?:|mailto:|#)[^)"\s]+)""", text)}
+        self.assertIn(("write-like-me/README.md", "docs/voice-check.png"), links)
+        found = lambda path: path in names or path.rstrip("/") + "/" in names
+        self.assertEqual({(p, t) for p, t in links
+                          if not found(posixpath.normpath(posixpath.join(posixpath.dirname(p), t)))}, set())
         self.assertFalse([n for n in names if "/tests/" in n or "/.github/" in n])
 
 

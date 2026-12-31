@@ -103,8 +103,9 @@ I tested it against a [good plain prompt](BENCHMARK.md#test-against-a-strong-pla
 - **Version 0.3.0 lost.** Its edits were too timid. The judges picked the plain prompt 17 times out of 20.
 - **This version beats 0.3.0 18 times out of 20.** It drafts from your actual samples now, then uses the profile to check the draft.
 - **The plain prompt still sounds closer, 15 to 5.** It also changed the meaning five times across the ten passages, and this skill did once.
+- **That needs an agent that can start a subagent**, such as Claude Code. Without one, the skill lost to the plain prompt 16 to 4 and changed the meaning six times.
 
-So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this when the facts have to survive the edit, and when you want your corrections to carry over to the next draft. The test didn't cover those corrections, and no human readers have judged it yet. [Method and full results](docs/voice-test.md).
+So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this in an agent with subagents when the facts have to survive the edit, or anywhere you want your corrections to carry over to the next draft. Either way, check the facts yourself before you publish. The test didn't cover those corrections, and no human readers have judged it yet. [Method and full results](docs/voice-test.md).
 
 ## Limits
 
