@@ -13,7 +13,7 @@ Does telling the drafting subagent what a model misses about a writer make its d
 
 It missed the pass mark, and the second judge preferred the drafts without it.
 
-The likely reason is in the lines themselves. Most described one sentence rather than a habit, such as "Give a comic judgment a blunt finish" from Milne. The model saw what was missing from two attempts and reported the most quotable bits. The four samples in the request already show the rest.
+Why isn't clear, and the test didn't check. One guess: some of the lines describe a single moment more than a habit, such as "Give a comic judgment a blunt finish" from Milne. Another: the request already includes four of the writer's samples, so a few extra lines may have little to add.
 
 ## What it can't show
 
