@@ -112,6 +112,7 @@ QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
 # a page of stray marks fast.
 SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
                     r"(?=\S).{1,3000}?['’](?!\w)", re.I)
+CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|`[^`\n]*`|<!--.{0,5000}?-->")
 # Markdown that isn't the writer's prose: table rulers, link labels, image marks,
 # and block quotes with the lines Markdown folds into them.
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
@@ -479,7 +480,8 @@ def broken_rules(draft: str, md: str) -> dict:
     """Where a draft breaks a confirmed ban. Code is skipped. A hit inside quotes is
     listed apart, because it may be someone else's words or a term the writer chose."""
     checks, manual = written_rules(md)
-    draft = re.sub(r"<!--.*?-->", "", draft, flags=re.S)
+    # Code and comments in one pass, so "<!--" shown as code doesn't open a comment.
+    draft = CODE_OR_COMMENT.sub(" ", draft)
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
     draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)

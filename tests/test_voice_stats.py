@@ -356,7 +356,8 @@ class RuleCheck(unittest.TestCase):
     def test_prose_near_a_lookalike_is_still_checked(self):
         for draft in ("We shipped R&D; they cheered.", "He is 5'11\" tall; she is 5'6\" tall.",
                       "It's late; the dogs' bowl is empty.", "Get 'em; it's the dogs' turn.",
-                      "> Quoted.\n\nOurs; yes.", "> Quoted.\n- Ours; yes."):
+                      "> Quoted.\n\nOurs; yes.", "> Quoted.\n- Ours; yes.",
+                      "Show `<!--` here; go on. <!-- a; b -->", "```\n<!--\n```\nOurs; yes. <!-- c -->"):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found("Semicolons.", draft), [";"])
 
@@ -369,7 +370,7 @@ class RuleCheck(unittest.TestCase):
 
     def test_stray_marks_stay_fast(self):
         start = time.perf_counter()
-        for mark in ("'a ", "‘", "“", '"', "> a\nb\n", "|-", "&a", "a 'b"):
+        for mark in ("'a ", "‘", "“", '"', "> a\nb\n", "|-", "&a", "a 'b", "<!--", "`", "```\n"):
             self.found('Semicolons, "a b".', mark * 20000)
         self.assertLess(time.perf_counter() - start, 20)
 
