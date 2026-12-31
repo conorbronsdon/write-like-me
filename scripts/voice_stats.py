@@ -453,8 +453,12 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
         for line in lines:
             item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
             text = item.group(1) if item else line
-            # Evidence may sit in a bullet of its own under the rule.
-            if bullets and (not item or re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I)):
+            # Evidence may sit in a bullet of its own under the rule. A plain line continues
+            # the rule above, unless both already have evidence: then it is the next rule.
+            own = bool(re.search(r"\bevidence[*_\s]*:", text, re.I))
+            only = bool(re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I))
+            done = bool(bullets and re.search(r"\bevidence[*_\s]*:", bullets[-1], re.I))
+            if bullets and (only or not item and not (own and done)):
                 bullets[-1] += " " + text
             else:
                 bullets.append(text)
@@ -462,7 +466,7 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             bullet = bullet.replace("*", "")
             # Blank out quoted wording first: a ban may quote the word "evidence:".
             label = re.search(r"\bevidence\s*:", QUOTED.sub(lambda m: " " * len(m.group()), bullet), re.I)
-            rule = bullet[:label.start()].strip() if label else bullet.strip()
+            rule = bullet[:label.start()].rstrip(" (—–-").strip() if label else bullet.strip()
             evidence = bullet[label.end():] if label else ""
             if not label and CONFIRMED.search(rule):
                 manual.append(rule)  # confirmed, but not laid out as a rule we can parse

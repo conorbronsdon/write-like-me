@@ -398,6 +398,19 @@ class RuleCheck(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
 
+    def test_no_profile_layout_loses_a_confirmed_rule(self):
+        said = "Evidence: writer said, 2026-12-31."
+        parsed = ("- {0}. {2}\n- {1}. {2}", "1. {0}. {2}\n2. {1}. {2}", "{0}. {2}\n{1}. {2}", "- {0}.\n  {2}\n- {1}.\n  {2}",
+                  "- {0}.\n  - {2}\n- {1}.\n  - {2}", "- **{0}.** **Evidence:** writer said.\n- **{1}.** *Evidence*: writer said.",
+                  "- {0} ({2})\n- {1} ({2})", "- {0} — {2}\n- {1} — {2}", "### Marks\n- {0}. {2}\n\n### More\n- {1}. {2}")
+        listed = ("- {0} (writer said)\n- {1} (writer said)", "{0} (writer said)\n{1} (writer said)",
+                  "| Rule | Evidence |\n|---|---|\n| {0} | writer said |\n| {1} | writer said |")
+        for layout in parsed + listed:
+            checks, manual = voice_stats.written_rules("## Never\n" + layout.format("Semicolons", "Em dashes", said) + "\n")
+            self.assertEqual(len(checks), 2 if layout in parsed else 0, layout)
+            kept = " ".join([rule for rule, _ in checks] + manual)
+            self.assertTrue("Semicolons" in kept and "Em dashes" in kept, layout)
+
     def test_everyday_markdown_never_hides_a_hit(self):
         for text in ("*{}*", "**{}**", "_{}_", "__{}__", "***{}***", "~~{}~~", "[{}](https://a.com)", "[{}][ref]",
                      "<b>{}</b>", "({})", "{}, so", "{}.", "{}—so", "—{}", "{}/so", "{}-ish", "{}&nbsp;so", "{}[1]", "{}[^1]"):
@@ -436,6 +449,10 @@ class RuleCheck(unittest.TestCase):
         res = voice_stats.broken_rules("Evidence shows we delve.", '## Never\n- Never use "delve". Evidence: writer said.\n'
                                        '- "Evidence". Evidence: writer said.\n')
         self.assertEqual([hit["found"] for hit in res["broken"]], ["delve", "Evidence"])
+        for gap in ("\n", "\n\n"):
+            res = voice_stats.broken_rules("a; b — c", "## Never\nSemicolons. Evidence: writer said." + gap
+                                           + "Em dashes. Evidence: writer said.\n")
+            self.assertEqual([hit["found"] for hit in res["broken"]], [";", "—"])
         res = voice_stats.broken_rules("a; b", "## Never\nSemicolons. Evidence: writer said.\n")
         self.assertEqual(len(res["broken"]), 1)
         for rule in ("Semicolons (writer said)", 'Semicolons ("writer said")'):
