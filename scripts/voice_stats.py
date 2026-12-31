@@ -441,8 +441,8 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
     as text and never guessed at."""
     checks, manual = [], []
     for heading, lines in md_sections(md).items():
-        # The change log keeps rules that have since been replaced.
-        if heading.lower().startswith(("change log", "probably never")):
+        # None of these hold confirmed rules, and the change log keeps replaced ones.
+        if heading.lower().startswith(("change log", "probably never", "noticed once")):
             continue
         never = heading.lower().startswith("never")
         bullets: list[str] = []
@@ -459,10 +459,13 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             if not rest and CONFIRMED.search(QUOTED.sub("", rule)):
                 manual.append(rule)  # confirmed, but not laid out as a rule we can parse
                 continue
-            # "writer said" settles it, even in a note that the rule was once provisional.
-            provisional = (re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I)
-                           and not re.search(r"writer said", evidence, re.I))
-            if not rule or rule.startswith("<") or provisional or not CONFIRMED.search(evidence):
+            if not rule or rule.startswith("<") or not CONFIRMED.search(evidence):
+                continue
+            if re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I):
+                # "Writer said they were unsure" and "once provisional, writer said yes"
+                # look alike here, so a reader decides.
+                if re.search(r"writer said", evidence, re.I):
+                    manual.append(bullet.strip())
                 continue
             ban = BAN.fullmatch(rule)
             terms = [t.strip("“”\" ") for t in QUOTED.findall(rule)]

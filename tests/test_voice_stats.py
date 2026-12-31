@@ -361,6 +361,16 @@ class RuleCheck(unittest.TestCase):
             with self.subTest(draft=draft):
                 self.assertEqual(self.found("Semicolons.", draft), [";"])
 
+    def test_a_provisional_rule_the_writer_spoke_to_is_left_to_a_reader(self):
+        for note in ("writer said they were unsure; provisional.", "writer said, once provisional."):
+            res = voice_stats.broken_rules("a; b", f"## Never\n- Semicolons. Evidence: {note}\n")
+            self.assertEqual((res["broken"], res["checked"]), ([], []))
+            self.assertEqual(res["manual"], [f"Semicolons. Evidence: {note}"])
+
+    def test_noticed_once_is_not_a_rule(self):
+        res = voice_stats.broken_rules("a; b", "## Noticed once\n- Semicolons. Evidence: writer edited.\n")
+        self.assertEqual((res["broken"], res["checked"], res["manual"]), ([], [], []))
+
     def test_a_confirmed_rule_is_never_dropped_for_its_layout(self):
         for said in (" **Evidence:** writer said.", " evidence: Writer said."):
             self.assertEqual(self.found("Semicolons.", "a; b", said=said), [";"])
@@ -371,7 +381,6 @@ class RuleCheck(unittest.TestCase):
         md = f"## Summary\n1. Never use semicolons.{self.SAID}\n2) Short words win.{self.SAID}\n"
         res = voice_stats.broken_rules("a; b", md)
         self.assertEqual(([b["found"] for b in res["broken"]], res["manual"]), ([";"], ["Short words win."]))
-        self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: writer said yes; once provisional."), [";"])
         self.assertEqual(self.found('The word "provisional".', "A provisional plan."), ["provisional"])
 
     def test_stray_marks_stay_fast(self):
