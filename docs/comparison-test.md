@@ -1,6 +1,28 @@
 # Learn-by-comparison test, December 2026
 
-Does telling the drafting subagent what a model misses about a writer make its draft sound more like them? A model judges, not people.
+Does telling the drafting subagent what a model misses about a writer make its draft sound more like them? **Not in this test, so the skill doesn't do it.** Models judged, not people.
+
+## Result
+
+| | With the lines | Without |
+|---|---:|---:|
+| Codex votes (decides the result; 13 needed) | 11 | 9 |
+| DeepSeek votes (second opinion) | 7 | 13 |
+| Passages with a change of meaning, of ten | 8 | 7 |
+| Changes of meaning in total | 22 | 26 |
+
+It missed the pass mark, and the second judge preferred the drafts without it.
+
+The likely reason is in the lines themselves. Most described one sentence rather than a habit, such as "Give a comic judgment a blunt finish" from Milne. The model saw what was missing from two attempts and reported the most quotable bits. The four samples in the request already show the rest.
+
+## What it can't show
+
+- Twenty votes on ten passages is a small test, and two votes on one passage aren't independent. It could miss a small gain.
+- The writers worked a century ago, and the model may know these books.
+- Codex (`gpt-6.1-terra`) wrote every draft, at low effort. Another model may do better or worse.
+- It tested the lines in the drafting request only, not whether they help a writer review their own profile.
+
+The step as tested is in commit `6a97438`. Try it again with a different way of finding the habits, not by rewording the request.
 
 ## Plan, committed before the run
 
