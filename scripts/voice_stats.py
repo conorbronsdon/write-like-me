@@ -124,10 +124,10 @@ BANNED_MARKS = [
     (re.compile(r"\bexclamation (?:marks?|points?)\b", re.I), re.compile(r"!")),
     (re.compile(r"\bellips[ei]s\b", re.I), re.compile(r"…|\.{3,}")),
 ]
-_ITEM = (r"(?:(?:the|any)\s+)?(?:(?:words?|phrases?)\s+)?(?:“[^”]+”|\"[^\"]+\"|em[ -]?dash(?:es)?|"
+_ITEM = (r"(?:(?:the|any|an?)\s+)?(?:(?:words?|phrases?)\s+)?(?:“[^”]+”|\"[^\"]+\"|em[ -]?dash(?:es)?|"
          r"semi-?colons?|colons?|exclamation (?:marks?|points?)|ellips[ei]s)")
-BAN = re.compile(rf"(?:(?P<no>never|no|avoid|don['’]t|do not)\s+(?:(?:use|write|say)\s+)?)?"
-                 rf"{_ITEM}(?:(?:\s*,\s*(?:(?:or|and)\s+)?|\s+(?:or|and)\s+){_ITEM})*\.?", re.I)
+BAN = re.compile(rf"(?:(?P<no>never|no|avoid|don['’]t|do not)\s+(?:(?:use|using|write|say)\s+)?)?"
+                 rf"{_ITEM}(?:(?:\s*,\s*(?:(?:or|and)\s+)?|\s+(?:or|and)\s+)(?:no\s+)?{_ITEM})*\.?", re.I)
 
 # Function words say little about voice in a word-level edit diff.
 STOPWORDS = set("""a an and are as at be but by for from has have he her his i if in into is it
@@ -454,16 +454,21 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
         for bullet in bullets:
             rule, _, evidence = bullet.partition("Evidence:")
             rule = rule.replace("*", "").strip()
-            provisional = re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I)
+            # "writer said" settles it, even in a note that the rule was once provisional.
+            provisional = (re.search(r"\bprovisional\b", QUOTED.sub("", bullet), re.I)
+                           and not re.search(r"writer said", evidence, re.I))
             if not rule or rule.startswith("<") or provisional or not CONFIRMED.search(evidence):
                 continue
             ban = BAN.fullmatch(rule)
-            if not ban or not (never or ban.group("no")):
+            terms = [t.strip("“”\" ") for t in QUOTED.findall(rule)]
+            # In "leverage." the full stop may belong to the sentence or to the ban.
+            unclear = any(not t or re.search(r"(?<!\.)[.,]$", t) for t in terms)
+            if not ban or unclear or not (never or ban.group("no")):
                 manual.append(rule)
                 continue
             patterns = [pat for name, pat in BANNED_MARKS if name.search(QUOTED.sub("", rule))]
-            for term in QUOTED.findall(rule):
-                words = re.escape(term.strip("“”\" ").rstrip(".,").replace("’", "'"))
+            for term in terms:
+                words = re.escape(term.replace("’", "'"))
                 words = words.replace("'", "['’]").replace("\\ ", r"\s+")
                 patterns.append(re.compile(rf"(?<!\w){words}(?!\w)", re.I))
             checks.append((rule, patterns))

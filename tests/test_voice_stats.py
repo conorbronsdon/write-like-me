@@ -319,6 +319,10 @@ class RuleCheck(unittest.TestCase):
                 ("Semicolons.", "It rained; we left.", ";"),
                 ("Em dashes.", "It rained — we left.", "—"),
                 ("Em dashes.", "It rained -- we left.", "--"),
+                ("Never use a semicolon.", "It rained; we left.", ";"),
+                ("Avoid using semicolons.", "It rained; we left.", ";"),
+                ("No em dashes, no semicolons.", "It rained; we left.", ";"),
+                ('Never use "...".', "Well... it rained.", "..."),
                 ("**Colons.**", "One thing: rain.", ":"),
                 ("Colons.", "Rules:3 of them.", ":"),
                 ("Exclamation marks.", "It rained!", "!"),
@@ -360,6 +364,7 @@ class RuleCheck(unittest.TestCase):
         md = f"## Summary\n1. Never use semicolons.{self.SAID}\n2) Short words win.{self.SAID}\n"
         res = voice_stats.broken_rules("a; b", md)
         self.assertEqual(([b["found"] for b in res["broken"]], res["manual"]), ([";"], ["Short words win."]))
+        self.assertEqual(self.found("Semicolons.", "a; b", said=" Evidence: writer said yes; once provisional."), [";"])
         self.assertEqual(self.found('The word "provisional".', "A provisional plan."), ["provisional"])
 
     def test_stray_marks_stay_fast(self):
@@ -388,7 +393,7 @@ class RuleCheck(unittest.TestCase):
 
     def test_rules_it_cannot_check_are_listed_not_guessed(self):
         for rule in ("Exclamation marks, except in greetings.", 'Never use "utilize", use "use".',
-                     'Never open with "so".', "Semicolons in newsletters."):
+                     'Never open with "so".', "Semicolons in newsletters.", 'Never use "No."', 'Never use "so," or "it"'):
             with self.subTest(rule=rule):
                 res = voice_stats.broken_rules('Use it; so utilize it!', f"## Never\n- {rule}{self.SAID}\n")
                 self.assertEqual((res["broken"], res["manual"]), ([], [rule]))
