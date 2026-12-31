@@ -470,7 +470,7 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
             for term in terms:
                 words = re.escape(term.replace("’", "'"))
                 words = words.replace("'", "['’]").replace("\\ ", r"\s+")
-                patterns.append(re.compile(rf"(?<!\w){words}(?!\w)", re.I))
+                patterns.append(re.compile(rf"(?:(?<!\w)|(?=\W)){words}(?:(?!\w)|(?<=\W))", re.I))
             checks.append((rule, patterns))
     return checks, manual
 
