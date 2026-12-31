@@ -112,7 +112,7 @@ QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
 # a page of stray marks fast.
 SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
                     r"(?=\S).{1,3000}?['’](?!\w)", re.I)
-CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|`[^`\n]*`|<!--.{0,5000}?-->")
+CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|(?<!`)(`+)(?!`)[^\n]{1,1000}?(?<!`)\2(?!`)|<!--.{0,5000}?-->")
 # Markdown that isn't the writer's prose: table rulers, link labels, image marks,
 # and block quotes with the lines Markdown folds into them.
 NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
@@ -452,10 +452,12 @@ def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
         bullets: list[str] = []
         for line in lines:
             item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
-            if item:
-                bullets.append(item.group(1))
-            elif bullets:
-                bullets[-1] += " " + line
+            text = item.group(1) if item else line
+            # Evidence may sit in a bullet of its own under the rule.
+            if bullets and (not item or re.match(r"\W*evidence\b", text, re.I)):
+                bullets[-1] += " " + text
+            else:
+                bullets.append(text)
         for bullet in bullets:
             bullet = bullet.replace("*", "")
             # Blank out quoted wording first: a ban may quote the word "evidence:".

@@ -398,6 +398,11 @@ class RuleCheck(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(voice_stats.main(["rules", str(draft), str(voice)]), code)
 
+    def test_inline_code_of_any_width_is_skipped(self):
+        for text in ("Use ``a;b`` here.", "Use `` a`;b `` here.", "Use `a;b` here.", "Use ```a;b``` here."):
+            self.assertEqual(self.found("Semicolons.", text), [], text)
+        self.assertEqual(self.found("Semicolons.", "Use ``a`` here; then `b`."), [";"])
+
     def test_formatting_inside_a_phrase_does_not_hide_it(self):
         for text in ("at the **end of the day**", "*at the end* of the day", "at the _end_ of the day",
                      "at the [end of the day](https://a.com)", "__At the end__ of the day", "at the end of the ~~day~~"):
@@ -411,6 +416,11 @@ class RuleCheck(unittest.TestCase):
     def test_a_confirmed_rule_is_never_dropped_for_its_layout(self):
         for said in (" **Evidence:** writer said.", " evidence: Writer said."):
             self.assertEqual(self.found("Semicolons.", "a; b", said=said), [";"])
+        for nested in ("  - Evidence: writer said.", "    * **Evidence:** writer said."):
+            res = voice_stats.broken_rules("a; b", f"## Never\n- Semicolons.\n{nested}\n- Em dashes.\n{nested}\n")
+            self.assertEqual((len(res["checked"]), len(res["broken"])), (2, 1))
+        res = voice_stats.broken_rules("a; b", "## Never\nSemicolons. Evidence: writer said.\n")
+        self.assertEqual(len(res["broken"]), 1)
         for rule in ("Semicolons (writer said)", 'Semicolons ("writer said")'):
             self.assertEqual(voice_stats.broken_rules("a; b", f"## Never\n- {rule}\n")["manual"], [rule])
 
