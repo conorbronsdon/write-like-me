@@ -378,7 +378,7 @@ class RuleCheck(unittest.TestCase):
             self.assertEqual(self.found("Semicolons.", draft), [])
             self.assertEqual(self.found("Colons.", draft), [])
         self.assertEqual(self.found("Semicolons.", "[^1]: One; two."), [";"])
-        for text in ("We won![1]", "We won![1](https://a.com)", "We won![1][ref]", "**We won!**[1](https://a.com)", "We won! ![alt](a.png)"):
+        for text in ("We won![1]", "We won![1](https://a.com)", "We won![1][ref]", "**We won!**[1](https://a.com)", "We won! ![alt](a.png)", "We won! (![alt](a.png))"):
             self.assertEqual(self.found("Exclamation marks.", text), ["!"], text)
         self.assertEqual(self.found("Exclamation marks.", "![alt](a.png) ![alt][ref]"), [])
 
@@ -444,7 +444,9 @@ class RuleCheck(unittest.TestCase):
             self.assertEqual(self.found('Never use "very".', f"This is very{mark} good."), ["very"], mark)
         for text in ("See [2024](https://a.com).", "([2024](https://a.com))", "**[2024](https://a.com)**", "[2024][ref]"):
             self.assertEqual(self.found('Never use "2024".', text), ["2024"], text)
-        for text in ("at the end[1, 2] of the day", "at the end [1] of the day", "at the end [^1] of the day"):
+        for text in ("at the end[1, 2] of the day", "at the end [1] of the day", "at the end [^1] of the day",
+                     "at the end[1](https://a.com) of the day", "at the end [1](https://a.com)[2](https://b.com) of the day",
+                     "at the [end](https://a.com)[1](https://b.com) of the day"):
             self.assertEqual(len(self.found('The phrase "at the end of the day".', text)), 1, text)
         self.assertEqual(self.found("Semicolons.", "It rained.[1; 2]"), [])
         self.assertEqual(self.found('Never use "snake_case".', "Use snake_case here."), ["snake_case"])

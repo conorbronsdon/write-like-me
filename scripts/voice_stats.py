@@ -505,9 +505,12 @@ def broken_rules(draft: str, md: str) -> dict:
     checks, manual = written_rules(md)
     # Code and comments in one pass, so "<!--" shown as code doesn't open a comment.
     draft = CODE_OR_COMMENT.sub(" ", draft)
+    # Citations go, linked or not: "[1]", "[2, 3](url)", "[^a]". A definition ("[1]: ...") waits.
+    draft = re.sub(r"\[(?:\^[^\]\n]{1,200}|\d{1,3}(?:\s*[,;–-]\s*\d{1,3})*)\](?!:)"
+                   r"(?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])?", " ", draft)
     # Links become their text first, so "[2024](url)" can't be taken for a citation below.
     # A "!" marks an image only at the start of a word: in "We won![1](url)" it is prose.
-    draft = re.sub(r"(\w)?(?:(?<!\S)!)?\[([^\[\]\n]{0,500})\](?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])",
+    draft = re.sub(r"(\w)?(?:(?<![^\s(\[{])!)?\[([^\[\]\n]{0,500})\](?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])",
                    lambda m: (m.group(1) + " " if m.group(1) else "") + m.group(2), draft)
     for pat in NOT_PROSE:
         draft = pat.sub("", draft)
