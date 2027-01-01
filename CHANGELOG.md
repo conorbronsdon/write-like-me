@@ -9,6 +9,7 @@
 - The skill passes on what you ask for in a piece, such as a length or an audience, to whoever drafts it. A cut you ask for stays cut.
 - `voice_stats.py rules DRAFT VOICE` finds where a draft uses a mark or wording you confirmed you never use, and lists the rules that need a reader.
 - One rule replaces several scattered reminders: after any fix, the whole draft goes through the checks again, for at most two rounds.
+- The instructions loaded for every task are 40% shorter. Calibration and learning moved to `references/`, and the agent reads them only when you ask for those. No steps were removed.
 
 ## 0.4.0 (2026-12-31)
 
