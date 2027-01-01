@@ -80,6 +80,7 @@ Collect 3 to 10 pieces you wrote yourself, 1,500 words or more in total, all one
 |---|---|
 | "Build my voice profile from the posts in this folder." | `voice.md`, a profile you can read and correct |
 | "Draft the launch post in my voice." | A new draft, with a list of anything still off |
+| "Here's my opening. Finish it." | Your sentences untouched, and the rest written to follow them |
 | "Edit this so it sounds like me." | Your words and rhythm, with the facts and caveats kept |
 | "Does this sound like me?" | Where it drifts and why, with no rewriting |
 | "Here's what I sent." | The one or two changes that look like you, and a question: always, just this time, or not sure? |
@@ -106,7 +107,7 @@ I tested it against a [good plain prompt](BENCHMARK.md#test-against-a-strong-pla
 - **The plain prompt still sounds closer, 15 to 5.** It also changed the meaning five times across the ten passages, and this skill did once.
 - **That needs an agent that can start a subagent**, such as Claude Code. Without one, the skill lost to the plain prompt 16 to 4 and changed the meaning six times. In Claude.ai or ChatGPT, take the prompt it offers and paste it into a new chat outside your project, then bring the draft back to be checked.
 
-So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this in an agent with subagents when the facts have to survive the edit, or anywhere you want your corrections to carry over to the next draft. Either way, check the facts yourself before you publish. That test didn't cover corrections. In [a separate check](docs/corrections-test.md), telling the drafting agent about saved preferences raised its score from 20 to 39 of 40 checks (four preferences across ten drafts). No human readers have judged any of this yet. [Method and full results](docs/voice-test.md).
+So if you want one paragraph that sounds like you, paste a few samples into a prompt. Use this in an agent with subagents when the facts have to survive the edit, or anywhere you want your corrections to carry over to the next draft. Either way, check the facts yourself before you publish. That test didn't cover corrections. In [a separate check](docs/corrections-test.md), finished drafts followed four saved preferences in 40 of 40 checks across ten passages. No human readers have judged any of this yet. [Method and full results](docs/voice-test.md).
 
 ## Limits
 
