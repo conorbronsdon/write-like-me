@@ -4,7 +4,9 @@ Do preferences saved in the profile reach the draft? Models wrote and judged; no
 
 ## Results
 
-**Telling the subagent about saved preferences works: drafts followed 39 of 40, against 20 of 40 without.**
+**Finished drafts follow saved preferences, 40 of 40, and so did 0.4.0's.** Telling the subagent about them improves the first draft, from 20 to 39 of 40, so there is less to repair.
+
+The first two runs scored first drafts, before the skill's repair steps:
 
 | | Followed, leaving out quoted words | Followed, counting everything | Passages with a change of meaning, of ten |
 |---|---:|---:|---:|
@@ -15,6 +17,22 @@ Do preferences saved in the profile reach the draft? Models wrote and judged; no
 The first run missed its pass mark of 36, because the plan counted everything. Five of its six misses were inside someone's quoted words, where the original should stay as it is. The second run's plan left quoted words out before it ran, and it passed. The one miss left is a semicolon.
 
 These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
+
+## Finished drafts, 0.4.0 against this version
+
+The first two runs left out the repair steps, which made the gain look bigger than it is. A third test ran each version to the end: its own request to the subagent, then a repair with its whole SKILL.md and the same profile. It used the same ten passages.
+
+| | 0.4.0 | This version |
+|---|---:|---:|
+| Preferences followed, listed under Never | 40 of 40 | 40 of 40 |
+| Preferences followed, listed under Learned preferences | 40 of 40 | 40 of 40 |
+| Changes of meaning in total, listed under Never | 10 | 6 |
+| Changes of meaning in total, listed under Learned preferences | 10 | 5 |
+| Changes of meaning in total, no saved preferences | 11 | 12 |
+| Blind votes on voice, no saved preferences, Codex | 11 | 9 |
+| Blind votes on voice, no saved preferences, DeepSeek | 11 | 9 |
+
+The plan, written before the run, asked this version to follow at least 36 of 40 and to beat 0.4.0. It tied, so it missed that mark. The Learned preferences rows were added afterwards to check whether the heading mattered, and it didn't. On voice the mark was 8 votes of 20 from each judge, to rule out a clear loss. The differences in meaning are small enough to be chance.
 
 ## Plan, committed before the run
 

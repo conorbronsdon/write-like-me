@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Fixed:** preferences learned from your edits now reach the draft. In 0.4.0 the subagent that writes it saw only your samples, so saved corrections could be ignored. The skill now passes them on, checks each one before returning the draft, and puts them ahead of habits in older samples. In a test, drafts passed 39 of 40 checks (four preferences, ten drafts) instead of 20. See `docs/corrections-test.md`.
+- The subagent that writes the draft now gets the preferences you've confirmed, so first drafts break fewer of them: they passed 39 of 40 checks instead of 20. Finished drafts came out the same, because 0.4.0 already repaired those breaks, with 40 of 40 in both versions. Confirmed preferences also win over habits in older samples. See `docs/corrections-test.md`.
 - `learn` works from a single version you sent. It shows the one or two changes that look like your voice and asks whether each is a rule. It saves nothing you haven't confirmed, except a change you're unsure about, which goes under "Noticed once" and isn't applied.
 - In Claude.ai, ChatGPT and other places without subagents, the skill offers a prompt to paste into a new chat, then checks the draft you bring back. A draft written in a clean context like that was preferred to one written in the same chat 17 times out of 20. See `docs/voice-test.md`.
 - You can write the opening yourself. The skill keeps it word for word and continues from there.
