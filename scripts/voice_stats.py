@@ -49,6 +49,7 @@ import sqlite3
 import statistics
 import sys
 from collections import Counter
+from html import unescape
 
 FEATURES = {
     "sentence_mean": "Sentence length, mean (words)",
@@ -103,6 +104,35 @@ NEVER_MARKS = {
     "semicolons": re.compile(r"\bsemi-?colons?\b", re.I),
     "colons": re.compile(r"(?<!semi)(?<!semi-)\bcolons?\b", re.I),
 }
+
+# Marks and quoted wording `rules` can look for in a draft.
+QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
+# Quoted speech in a draft. A mark after a letter or digit is an apostrophe or
+# an inch sign, and 'tis, 'em and '90s don't open a quote. The length limit keeps
+# a page of stray marks fast.
+SPEECH = re.compile(r"“[^“”]*”|(?<!\w)\"[^\"]*\"|(?<!\w)[‘'](?!\d|(?:tis|twas|til|em|cause|n)\b)"
+                    r"(?=\S).{1,3000}?['’](?!\w)", re.I)
+CODE_OR_COMMENT = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|(?<!`)(`+)(?!`)[^\n]{1,1000}?(?<!`)\2(?!`)|<!--.{0,5000}?-->")
+# Markdown that isn't the writer's prose: table rulers, link labels and targets, URLs,
+# and block quotes with the lines Markdown folds into them.
+NOT_PROSE = [re.compile(r"(?m)^(?=.*\|)[ \t:|-]+$"),
+             re.compile(r"(?m)^[ ]{0,3}\[(?!\^)[^\]\n]+\]:.*$"), re.compile(r"(?m)^[ ]{0,3}\[\^[^\]\n]+\]:"),
+             re.compile(r"<[a-z][a-z0-9+.-]*:[^\s<>]*>", re.I),
+             # Link targets, then bare URLs up to the punctuation of the sentence around them.
+             re.compile(r"(?<=\])\([^)\n]{0,2000}\)"),
+             re.compile(r"https?://[^\s—]+?(?=[^\w\s/]{0,9}(?:[\s—]|$))"),
+             re.compile(r"(?m)^[ ]{0,3}>.*(?:\n(?![ \t]*(?:$|[#`~]|[-*+] |\d+[.)] )).+)*")]
+BANNED_MARKS = [
+    (NEVER_MARKS["emDash"], re.compile(r"—|(?<=\w)--(?=\w)|(?<=\s)--(?=\s)")),
+    (NEVER_MARKS["semicolons"], re.compile(r";")),
+    (NEVER_MARKS["colons"], re.compile(r"(?<!\d):|:(?!\d)")),
+    (re.compile(r"\bexclamation (?:marks?|points?)\b", re.I), re.compile(r"!")),
+    (re.compile(r"\bellips[ei]s\b", re.I), re.compile(r"…|\.{3,}")),
+]
+_ITEM = (r"(?:(?:the|any|an?)\s+)?(?:(?:words?|phrases?)\s+)?(?:“[^”]+”|\"[^\"]+\"|em[ -]?dash(?:es)?|"
+         r"semi-?colons?|colons?|exclamation (?:marks?|points?)|ellips[ei]s)")
+BAN = re.compile(rf"(?:(?P<no>never|no|avoid|don['’]t|do not)\s+(?:(?:use|using|write|say)\s+)?)?"
+                 rf"{_ITEM}(?:(?:\s*,\s*(?:(?:or|and)\s+)?|\s+(?:or|and)\s+)(?:no\s+)?{_ITEM})*\.?", re.I)
 
 # Function words say little about voice in a word-level edit diff.
 STOPWORDS = set("""a an and are as at be but by for from has have he her his i if in into is it
@@ -407,6 +437,102 @@ def export_style(profile: dict, voice_md: str | None = None) -> dict:
     return {"style": style, "notes": notes}
 
 
+def written_rules(md: str) -> tuple[list[tuple[str, list]], list[str]]:
+    """Split confirmed rules into ones a script can check and ones it can't.
+
+    Checkable means the whole rule is a ban on marks or quoted wording. Anything
+    more ("except in titles", "to open with") needs a reader, so it is returned
+    as text and never guessed at."""
+    checks, manual = [], []
+    for heading, lines in md_sections(md).items():
+        # None of these hold confirmed rules, and the change log keeps replaced ones.
+        if heading.lower().startswith(("change log", "probably never", "noticed once")):
+            continue
+        never = heading.lower().startswith("never")
+        bullets: list[str] = []
+        loose = False  # whether the current rule began as a plain line, not a bullet
+        for line in lines:
+            item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", line)
+            text = item.group(1) if item else line
+            # Evidence may sit on a line or in a bullet of its own, under the rule. Any other
+            # plain line continues the rule above, until that rule has its evidence.
+            only = re.match(r"[*_\s]*evidence[*_\s]*:", text, re.I)
+            done = bullets and CONFIRMED.search(bullets[-1])
+            plain = not item and not (done and (loose or CONFIRMED.search(text)))
+            loose = not item if not bullets or not (only or plain) else loose
+            if bullets and (only or plain):
+                bullets[-1] += " " + text
+            else:
+                bullets.append(text)
+        for bullet in bullets:
+            bullet = bullet.replace("*", "")
+            # Blank out quoted wording first: a ban may quote the word "evidence:".
+            label = re.search(r"\bevidence\s*:", QUOTED.sub(lambda m: " " * len(m.group()), bullet), re.I)
+            rule = bullet[:label.start()].rstrip(" (—–-").strip() if label else bullet.strip()
+            evidence = bullet[label.end():] if label else ""
+            if len(re.findall(r"\bevidence\s*:", QUOTED.sub("", bullet), re.I)) > 1:
+                manual.append(bullet.strip())  # may hold two rules, so show all of it
+            if not label and CONFIRMED.search(rule):
+                manual.append(rule)  # confirmed, but not laid out as a rule we can parse
+                continue
+            if not rule or rule.startswith("<") or not CONFIRMED.search(evidence):
+                continue
+            if re.search(r"\bprovisional\b", evidence, re.I):
+                # "Provisional" and "no longer provisional" look alike here, so a reader decides.
+                manual.append(bullet.strip())
+                continue
+            ban = BAN.fullmatch(rule)
+            terms = [t.strip("“”\" ") for t in QUOTED.findall(rule)]
+            # In "leverage." the full stop may belong to the sentence or to the ban.
+            unclear = any(not t or re.search(r"(?<!\.)[.,]$", t) for t in terms)
+            if not ban or unclear or not (never or ban.group("no")):
+                manual.append(rule)
+                continue
+            patterns = [pat for name, pat in BANNED_MARKS if name.search(QUOTED.sub("", rule))]
+            for term in terms:
+                words = re.escape(term.replace("’", "'"))
+                words = words.replace("'", "['’]").replace("\\ ", r"\s+")
+                # A mark such as "..." may touch a word; "C++" may not match inside "C++11".
+                edges = (r"(?<!\w)", r"(?!\w)") if re.search(r"\w", term) else ("", "")
+                patterns.append(re.compile(words.join(edges), re.I))
+            checks.append((rule, patterns))
+    return checks, manual
+
+
+def broken_rules(draft: str, md: str) -> dict:
+    """Where a draft breaks a confirmed ban. Code is skipped. A hit inside quotes is
+    listed apart, because it may be someone else's words or a term the writer chose."""
+    checks, manual = written_rules(md)
+    # Code and comments in one pass, so "<!--" shown as code doesn't open a comment.
+    draft = CODE_OR_COMMENT.sub(" ", draft)
+    # Citations go, linked or not: "[1]", "[2, 3](url)", "[^a]". A definition ("[1]: ...") waits.
+    draft = re.sub(r"\[(?:\^[^\]\n]{1,200}|\d{1,3}(?:\s*[,;–-]\s*\d{1,3})*)\](?!:)"
+                   r"(?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])?", " ", draft)
+    # Links become their text first, so "[2024](url)" can't be taken for a citation below.
+    # A "!" marks an image only at the start of a word: in "We won![1](url)" it is prose.
+    draft = re.sub(r"(\w)?(?:(?<![^\s(\[{])!)?\[([^\[\]\n]{0,500})\](?:\([^)\n]{0,2000}\)|\[[^\[\]\n]{0,500}\])",
+                   lambda m: (m.group(1) + " " if m.group(1) else "") + m.group(2), draft)
+    for pat in NOT_PROSE:
+        draft = pat.sub("", draft)
+    draft = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.*)$", r"\n\1\n", draft)
+    # A citation goes, and any other bracket touching a word ends it: "very[1, 2]" is still "very".
+    draft = re.sub(r"\[(?:\^[^\]\n]{1,200}|\d[\d\s,;–-]*)\]|(?<=\w)(?=\[)", " ", draft)
+    # Emphasis, brackets and tags go, so a phrase that is partly bold or linked still matches.
+    draft = re.sub(r"\*+|~~|(?<!\w)_+(?=\w)|(?<=[\w.,;:!?])_+(?!\w)|\[(?=[^\]\n]{0,500}\])|(?<=\w)\]|</?[a-zA-Z][^<>\n]{0,500}>", "", draft)
+    draft = unescape(draft)  # "&mdash;" is a dash, and "&amp;" has no semicolon
+    broken: list[dict] = []
+    quoted: list[dict] = []
+    for para in paragraphs(draft):
+        speech = [m.span() for m in SPEECH.finditer(para)]
+        for rule, patterns in checks:
+            for hit in sorted((m for p in patterns for m in p.finditer(para)), key=lambda m: m.start()):
+                around = para[max(0, hit.start() - 30):hit.end() + 30].strip()
+                inside = any(a <= hit.start() < b for a, b in speech)
+                (quoted if inside else broken).append(
+                    {"rule": rule, "found": hit.group(), "around": around})
+    return {"broken": broken, "quoted": quoted, "checked": [rule for rule, _ in checks], "manual": manual}
+
+
 def compare(draft: str, profile: dict) -> dict:
     m = measure(draft)
     result = assess(m, profile, m["words"])
@@ -642,6 +768,10 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("samples", nargs="+")
     o.add_argument("--source", help="brief or original draft; wording found there is allowed")
     o.add_argument("--json", action="store_true")
+    r = sub.add_parser("rules", help="find where a draft breaks a confirmed ban in voice.md")
+    r.add_argument("draft")
+    r.add_argument("voice", help="voice.md, where the confirmed rules are")
+    r.add_argument("--json", action="store_true")
     learn_parser = sub.add_parser("learn", help="propose voice preferences from the writer's edits")
     learn_parser.add_argument("files", nargs="*", help="pairs of draft and writer-edited final")
     learn_parser.add_argument("--register", required=True)
@@ -731,6 +861,24 @@ def main(argv: list[str] | None = None) -> int:
                 if not found:
                     print(f"No run of {OVERLAP_RUN} or more words is shared with a sample.")
             return int(bool(found))
+        if args.cmd == "rules":
+            draft = read(args.draft)
+            if not re.search(r"\w", draft):  # any script, and headings count
+                raise ValueError(f"no words in {args.draft}")
+            res = broken_rules(draft, read(args.voice))
+            if args.json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+                return int(bool(res["broken"]))
+            for item in res["broken"]:
+                print(f"broken: {item['rule']} Found \"{item['found']}\" in: {item['around']}")
+            if not res["broken"]:
+                print(f"No breaks found. Rules checked: {len(res['checked'])}.")
+            for item in res["quoted"]:
+                print(f"inside quotes, leave it if someone else said it: {item['rule']} "
+                      f"Found \"{item['found']}\" in: {item['around']}")
+            for rule in res["manual"]:
+                print(f"check by reading: {rule}")
+            return int(bool(res["broken"]))
         if args.cmd == "diff":
             files = [read(f) for f in args.files]
             empty = [f for f, t in zip(args.files, files) if not measure(t)["words"]]
