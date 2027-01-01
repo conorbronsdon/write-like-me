@@ -4,7 +4,8 @@ This repo ships one skill, `SKILL.md`, plus a profile template and an optional m
 
 ## Layout
 
-- `SKILL.md`: the skill. The only file consumers need.
+- `SKILL.md`: the skill, loaded for every task. Keep it to what writing, editing and checking need.
+- `references/calibrate.md` and `references/learn.md`: the steps for `calibrate`, and for `learn` and `refine`. `SKILL.md` tells the agent to read them only for those modes.
 - `templates/voice.md`: the profile format `calibrate` writes. Every rule in it cites evidence.
 - `scripts/voice_stats.py`: stdlib-only measurement. `profile` writes `voice.json` and warns (stderr) about samples that look like another register; `compare` exits 1 when a draft drifts on more features than `usual_drifts` (the writer's typical held-out sample, from `holdout_drifts`), 0 otherwise, 2 on bad input. A pass is not proof of voice; don't word it as one. With `--before`, only new or worsened drift exits 1. `diff` reports what a writer's edits changed across (AI draft, sent) pairs and exits 0, or 2 on bad input; `export-style` turns `voice.json` plus `voice.md` into an avoid-ai-writing `--style` config, exporting `never` only from confirmed absences.
 - `overlap` lists runs of eight or more words a draft shares with a sample but not with `--source`. Exits 1 when it finds one, 0 when it finds none, 2 on bad input. `profile` drops near-duplicate samples before measuring, and `--transcript` samples feed only `WORD_FEATURES`; features with no written evidence are listed under `unmeasured`. See `tests/test_safeguards.py`.

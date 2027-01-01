@@ -6,5 +6,5 @@ set -euo pipefail
 ref="${1:-HEAD}"
 out="${2:-write-like-me.zip}"
 git archive --format=zip --prefix=write-like-me/ --output="$out" "$ref" \
-  SKILL.md README.md BENCHMARK.md LICENSE templates scripts examples \
+  SKILL.md README.md BENCHMARK.md LICENSE templates references scripts examples \
   docs/scripts.md docs/substack.md docs/voice-test.md docs/corrections-test.md docs/voice-check.png
