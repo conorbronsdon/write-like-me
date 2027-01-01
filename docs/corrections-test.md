@@ -16,7 +16,7 @@ The first two runs scored first drafts, before the skill's repair steps:
 
 The first run missed its pass mark of 36, because the plan counted everything. Five of its six misses were inside someone's quoted words, where the original should stay as it is. The second run's plan left quoted words out before it ran, and it passed. The one miss left is a semicolon.
 
-These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote and judged everything.
+These preferences are mechanical, so a script could check them. The test says nothing about vaguer ones, or about whether a writer ends up editing less. [That test](https://github.com/conorbronsdon/write-like-me/issues/29) needs real people. Codex (`gpt-6.1-terra`) wrote every draft and did all the judging, except for DeepSeek's votes on voice in the finished-drafts test.
 
 ## Finished drafts, 0.4.0 against this version
 
@@ -32,7 +32,7 @@ The first two runs left out the repair steps, which made the gain look bigger th
 | Blind votes on voice, no saved preferences, Codex | 11 | 9 |
 | Blind votes on voice, no saved preferences, DeepSeek | 11 | 9 |
 
-The plan, written before the run, asked this version to follow at least 36 of 40 and to beat 0.4.0. It tied, so it missed that mark. The Learned preferences rows were added afterwards to check whether the heading mattered, and it didn't. On voice the mark was 8 votes of 20 from each judge, to rule out a clear loss. The differences in meaning are small enough to be chance.
+[The plan](#finished-drafts-planned-before-the-third-run) asked this version to follow at least 36 of 40 and to beat 0.4.0. It tied, so it missed that mark. The Learned preferences rows were added afterwards to check whether the heading mattered, and it didn't. On voice the mark was 8 votes of 20 from each judge, to rule out a clear loss. The differences in meaning are small enough to be chance.
 
 ## Plan, committed before the run
 
@@ -47,6 +47,15 @@ Four preferences that a script can check are added to the request: no semicolons
 ## Second run, planned after the first
 
 Review of the first run changed the lines: they now say the preferences win over the samples and don't apply inside quotes. The same ten passages are drafted again with the new wording and scored the same way, leaving out quoted words. The pass mark stays at 36 of 40, with no more than one extra passage with a change of meaning. It is one run, reported either way.
+
+## Finished drafts, planned before the third run
+
+This plan was saved to a file before the run, but not committed, so you have only our word for the order. Each version's draft and repair are separate calls, and the script's checks are done by reading.
+
+- **No saved preferences:** this version wins at least 8 of 20 blind votes on voice from Codex, and at least 8 of 20 from DeepSeek. Its changes of meaning total no more than 0.4.0's plus three.
+- **Four saved preferences, under Never:** this version follows at least 36 of 40, leaving out quoted words, and more than 0.4.0.
+
+Any miss means no release until it is explained. The miss here has an explanation: 0.4.0's repair steps already caught every break.
 
 ## The writer's own opening
 

@@ -162,7 +162,7 @@ Sounding human is not the same as sounding sloppy. Do not add typos, fake anecdo
 
 ### The writer's own opening
 
-If the brief includes an opening the writer wrote, or a paragraph they mark as theirs, it stays word for word through every step, the repairs and the last checks included. If anything changed it, put it back. If it has an error or breaks one of their own rules, say so beside the draft and let them decide. Make sure the `--source` file you give `overlap` includes it.
+If the brief includes an opening the writer wrote, or a paragraph they mark as theirs, it stays word for word through every step, the repairs and the last checks included. If anything changed it, put it back. This comes before every other step, including restoring a quote. If it has an error, misquotes something or breaks one of their own rules, say so beside the draft and let them decide. Make sure the `--source` file you give `overlap` includes it.
 
 Offer this only for new writing, and only when you already have a question to ask before drafting: "Want to write the first two or three sentences yourself? I'll continue from there." Otherwise draft without waiting.
 
